@@ -1,0 +1,42 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "panels": [
+    {
+      "title": "Bot events (rate)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(bot_events_total[5m])", "legendFormat": "{{handler}}" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+    },
+    {
+      "title": "VK requests (rate)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(vk_requests_total[5m])", "legendFormat": "{{method}} ({{status}})" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+    },
+    {
+      "title": "VK latency (p95)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "histogram_quantile(0.95, rate(vk_request_duration_seconds_bucket[5m]))", "legendFormat": "{{method}}" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 }
+    },
+    {
+      "title": "Active users",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "active_users", "legendFormat": "users" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 }
+    }
+  ],
+  "schemaVersion": 37,
+  "title": "FindMeBot",
+  "uid": "findmebot",
+  "version": 1
+}

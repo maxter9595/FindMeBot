@@ -8,5 +8,5 @@ __pycache__
 .env.production
 .git
 .github
-README.md
 LICENSE.txt
+Demo/

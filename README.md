@@ -1,586 +1,216 @@
-# ❤️ FindMeBot - чат-бот VK для поиска второй половинки
+# ❤️ FindMeBot — чат-бот VK для поиска «второй половинки»
 
-<img src="./Demo/1-Intro/1.gif" width="100%">
+[![CI](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml/badge.svg)](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
 
-## 1. Лимиты внешних API и прочие ограничения
+FindMeBot — асинхронный чат-бот ВКонтакте для знакомств. Пользователь заполняет анкету
+и критерии поиска, бот подбирает кандидатов через VK API, показывает карточки профилей
+и позволяет сохранять их в избранное или чёрный список. Работает на VK Long Poll API.
 
-- **Жёсткие лимиты VK API**: сервис работает в рамках установленных ВКонтакте ограничений - количество запросов в секунду и общее суточное количество запросов строго лимитированы. Кроме того, доступность данных (таких как дата рождения, город, фотографии) напрямую зависит от настроек приватности каждого пользователя ВК, поэтому часть информации может быть недоступна
+## Стек
 
-- **Зависимость от внешних изменений**: работоспособность приложения зависит от интерфейса социальной сети ВКонтакте и её API. Любые изменения, внесенные на стороне ВК, могут привести к необходимости соответствующих доработок и корректировок в коде проекта
+| Слой | Технологии |
+|---|---|
+| Язык | Python 3.10–3.12 |
+| VK API | [vk-api](https://pypi.org/project/vk-api/) (`vk_api`), Long Poll, keyboard |
+| БД | PostgreSQL, [SQLAlchemy](https://www.sqlalchemy.org/) 2.0, `SQLAlchemy-Utils`, `psycopg2-binary` |
+| Миграции | [Alembic](https://alembic.sqlalchemy.org/) |
+| Метрики | [prometheus-client](https://pypi.org/project/prometheus-client/) |
+| Зависимости | [Poetry](https://python-poetry.org/) |
+| Тесты | pytest, pytest-cov (покрытие ≥ 80%), pytest-mock, requests-mock |
+| Качество | ruff (линтер), mypy (strict), bandit, pip-audit |
 
-- **Временные токены доступа**: для выполнения поиска и получения фотографий требуется access-токен пользователя, срок жизни которого ограничен (как правило, несколькими часами). Это создаёт необходимость его периодического ручного обновления для непрерывной работы приложения.
+## Архитектура
 
-- **Синхронная архитектура обработки запросов**: в текущей реализации бот обрабатывает все входящие запросы синхронно, в рамках одного потока. Это означает, что выполнение ресурсоёмких операций (например, поиска людей или загрузки фотографий) для одного пользователя может замедлить обработку запросов для всех остальных юзеров приложения
+Слоистая архитектура: точка входа и роутинг (`app/`), доменные сущности без I/O (`core/`),
+внешний VK-сервис (`services/vk/`), доступ к БД (`infra/db/`) и миграции (`migrations/`).
 
-## 2. Особенности работы приложения
-
-### 2.1. Регистрация
-
-- Процесс регистрации нового пользователя состоит из следующих последовательных шагов:
-  - Нажмите кнопку ```Начать``` на стартовом экране
-  - Подтвердите начало процесса регистрации
-  - Заполните необходимые данные о себе в анкете и сохраните их
-  - На следующем шаге укажите параметры для поиска партнера и сохраните критерии поиска
-
-После успешного завершения регистрации приложение откроет главное меню
-
-<img src="./Demo/2-Functionality/1.gif" width="100%">
-
-### 2.2. Поиск партнера
-
-- Для поиска партнера выполните следующие действия:
-  - В главном меню нажмите кнопку ```Поиск```. Приложение отобразит первого подобранного кандидата
-  - Для перехода к следующей анкете используйте кнопку ```Вперед```
-  - Чтобы вернуться к предыдущей анкете, нажмите кнопку ```Назад```
-
-<img src="./Demo/2-Functionality/2-1.gif" width="100%">
-
-- С каждой анкетой можно выполнить следующие действия:
-  - Добавить кандидата в избранное, нажав кнопку ```Добавить в избранное```
-  - Добавить кандидата в черный список, нажав кнопку ```Добавить в черный список```
-
-В любой момент можно вернуться в главное меню, нажав кнопку ```Главное меню```
-
-<img src="./Demo/2-Functionality/2-2.gif" width="100%">
-
-### 2.3. Настройка критериев поиска
-
-- Чтобы изменить параметры для подбора партнеров:
-  - В главном меню перейдите по кнопке ```Критерии поиска```
-  - Внесите необходимые изменения в настройки фильтров и сохраните их
-
-Обновленные критерии будут сразу же применены при последующем поиске.
-
-<img src="./Demo/2-Functionality/3.gif" width="100%">
-
-### 2.4. Избранные
-
-- В этом разделе собраны все кандидаты, добавленные в избранное.
-  - Для просмотра списка нажмите кнопку ```Избранные``` в главном меню
-  - При желании пользователя можно убрать из списка избранных кандидатов
-
-<img src="./Demo/2-Functionality/4.gif" width="100%">
-
-### 2.5. Черный список
-
-- В данном разделе отображаются пользователи, добавленные в черный список.
-  - Для просмотра списка нажмите кнопку ```Черный список``` в главном меню.
-  - При желании пользователя можно убрать из черного списка.
-
-<img src="./Demo/2-Functionality/5.gif" width="100%">
-
-## 3. Инструкция по получению токенов ВК
-
-- Дата составления инструкции - ```31.08.2025```. В будущем интерфейс ВК может измениться
-
-### 3.1. Получение токена сообщества ВК
-
-#### 3.1.1. Создание сообщества ВК
-
-- Раздел "Сообщества" → Кнопка "Создать сообщество". Создаем сообщество со следующими параметрами:
-
-```
-Цель: Делиться контентом и общаться
-Название сообщества: FindMeApp
-Приватность сообщества: Открытое
-Тематика: Общество
+```mermaid
+flowchart TD
+    VK[VK Long Poll API] -->|событие| APP[app/bot.py (VKBot)]
+    APP --> CORE[core/entities.py (User, Criteria, Card)]
+    APP --> VKAPI[services/vk/ (VKService)]
+    APP --> REPO[infra/db/repository.py]
+    REPO --> DB[(PostgreSQL)]
+    VKAPI --> VK
+    MIG[migrations/ (Alembic)] --> DB
+    APP -->|messages.send| VK
 ```
 
-<img src="./Demo/3-Tokens/1.png" width="100%">
+Основной флоу обработки сообщения:
 
-#### 3.1.2. Включение возможностей бота
+```mermaid
+sequenceDiagram
+    participant VK as VK API
+    participant BOT as app/bot.py (VKBot)
+    participant CORE as core/entities
+    participant VKAPI as services/vk (VKService)
+    participant DB as infra/db (Repository + PostgreSQL)
 
-- Созданное сообщество ВК → Раздел ```Управление``` → Подраздел ```Сообщения``` → ```Настройки для бота```. Включаем возможности бота и сохраняем изменения.
-
-<img src="./Demo/3-Tokens/2-1.png" width="100%">
-
-<img src="./Demo/3-Tokens/2-2.png" width="100%">
-
-#### 3.1.3. Включение настроек для чат-бота ВК
-
-- Созданное сообщество ВК → Раздел ```Управление``` → Подраздел ```Дополнительно``` → ```Работа с API```. Создаем ключ доступа с установкой необходимых прав.
-- Созданный ключ - значение переменной окружения ```VK_GROUP_TOKEN```. Копируем его.
-
-```
-# VK_GROUP_TOKEN - токен сообщества ВК
-vk1.a.i-xX...xg
-```
-
-<img src="./Demo/3-Tokens/3-1.png" width="100%">
-
-<img src="./Demo/3-Tokens/3-2.png" width="100%">
-
-#### 3.1.4. Настройка Long Poll API
-
-- Созданное сообщество ВК → Раздел ```Управление``` → Подраздел ```Дополнительно``` → ```Работа с API``` → Вкладка ```Long Poll API```. Включаем Long Poll API, ставим версию 5.131 и устанавливаем типы сообщений для Long Poll API.
-
-<img src="./Demo/3-Tokens/4-1.png" width="100%">
-
-<img src="./Demo/3-Tokens/4-2.png" width="100%">
-
-<img src="./Demo/3-Tokens/4-3.png" width="100%">
-
-- Версия Long Poll API задается в переменной окружения ```API_LONG_POLL_VERSION```
-
-```
-# API_LONG_POLL_VERSION - версия Long Poll API
-API_LONG_POLL_VERSION = 5.131
+    VK->>BOT: LongPoll event (message)
+    BOT->>CORE: User / Criteria / Card
+    BOT->>VKAPI: users.search / users.get / photos.get
+    VKAPI-->>BOT: результат
+    BOT->>DB: add_user / save_criteria / add_favorites
+    DB-->>BOT: данные
+    BOT->>VK: messages.send (ответ)
 ```
 
-### 3.2. Получение токена пользователя ВК
+### Слои
 
-#### 3.2.1. Вход в приложение и разрешение прав
+- **`app/`** — точка входа (`main.py` — composition root), конфигурация (`config.py`), роутинг и диалоговая логика (`bot.py`, класс `VKBot`).
+- **`core/`** — доменные сущности (`entities.py`: `User`, `Criteria`, `Card`) без I/O.
+- **`services/vk/`** — интеграция с VK API (`vk_service.py` — timeout/retry/rate-limit), тексты и клавиатуры (`texts.py`), `result.py`.
+- **`infra/db/`** — модели (`models.py`), `session_scope` и engine (`session.py`), `repository.py`, bootstrap (`check_db.py`).
+- **`infra/logging.py`** — структурированное JSON-логирование с `correlation_id`.
+- **`infra/metrics.py`** — метрики Prometheus.
+- **`migrations/`** — миграции Alembic.
 
-- Сайт [https://vkhost.github.io/](https://vkhost.github.io/) → Приложение ```VK Admin```. После выбора приложения соглашаемся со всеми разрешениями (кнопка ```Разрешить```)
-- При желании вместо ```VK Admin``` можно использовать собственное приложение для получения токена: [https://id.vk.com/about/business/go/docs/ru/vkid/latest/vk-id/connection/tokens/access-token](https://id.vk.com/about/business/go/docs/ru/vkid/latest/vk-id/connection/tokens/access-token)
+## Структура проекта
 
-<img src="./Demo/3-Tokens/5-1.png" width="100%">
-
-<img src="./Demo/3-Tokens/5-2.png" width="100%">
-
-#### 3.2.2. Копируем токен пользователя ВК
-
-* Копируем часть адресной строки от ```access_token=``` до ```&expires_in```
-* Созданный ключ - значение переменной окружения ```VK_USER_TOKEN```. Копируем его.
-
+```text
+FindMeBot/
+├── app/                  # точка входа, конфиг, VKBot (роутинг)
+│   ├── main.py           # composition root
+│   ├── config.py         # Settings, build_database_url
+│   └── bot.py            # VKBot (event loop + диалоги)
+├── core/
+│   └── entities.py       # User, Criteria, Card
+├── services/
+│   └── vk/
+│       ├── vk_service.py # VK API (timeout/retry/rate-limit)
+│       ├── texts.py      # сообщения и клавиатуры
+│       └── result.py     # Result
+├── infra/
+│   ├── db/
+│   │   ├── models.py     # SQLAlchemy-модели (Base)
+│   │   ├── session.py    # session_scope + engine
+│   │   ├── repository.py # Repository (CRUD)
+│   │   └── check_db.py   # bootstrap (сидирование)
+│   ├── logging.py        # JSON-логирование + correlation_id
+│   └── metrics.py        # Prometheus-метрики
+├── migrations/           # Alembic
+├── docker/               # prometheus.yml + grafana provisioning
+├── tests/                # unit + интеграционные тесты
+├── main.py               # entry-point shim
+├── pyproject.toml        # Poetry + mypy/ruff/pytest/bandit
+├── .pre-commit-config.yaml
+├── Dockerfile            # multi-stage, non-root
+└── docker-compose.yml
 ```
-# VK_USER_TOKEN - токен пользователя ВК
-vk1.a.kr...dQ
-```
 
-<img src="./Demo/3-Tokens/5-3.png" width="100%">
+## Быстрый старт
 
-## 4. Инструкция по локальному запуску проекта
-
-### 4.1. Клонирование репозитория
-
-- Клонирование репозитория:
+### Локально (Poetry)
 
 ```bash
-git clone https://github.com/maxter9595/FindMeBot.git
-cd FindMeBot
+poetry install
+cp .env_example .env      # заполните VK_GROUP_TOKEN, VK_USER_TOKEN и DB_*
+poetry run alembic upgrade head
+poetry run python main.py
 ```
 
-<img src="./Demo/4-Local-Setup/1.gif" width="100%">
+Требуется PostgreSQL (по умолчанию `localhost:5432`).
 
-### 4.2. Настройка переменных окружения
-
-* Копирование содержимого ```env_example``` в ```env```:
+### Docker Compose
 
 ```bash
-bash -c "cp .env_example .env"
+docker compose up --build -d
 ```
 
-<img src="./Demo/4-Local-Setup/2-1.gif" width="100%">
+Поднимает `db` (PostgreSQL), `migrate` (Alembic, one-shot), `app` (бот + `/metrics`),
+`pgadmin`, `prometheus`, `grafana`.
 
-* Задание токена для переменной окружения ```VK_GROUP_TOKEN```:
+## Тесты
 
 ```bash
-# vk1.a.i-xX...xg - токен сообщества ВК
-bash -c "sed -i 's/VK_GROUP_TOKEN=your_group_token/VK_GROUP_TOKEN=vk1.a.i-xX...xg/' .env"
+poetry run pytest -q                  # 82 passed, покрытие 82.50% (порог 80%)
+poetry run pytest -m integration --no-cov   # интеграционный тест (реальный PostgreSQL)
 ```
 
-<img src="./Demo/4-Local-Setup/2-2.png" width="100%">
+Интеграционный тест (`tests/test_integration_db.py`) помечен `@pytest.mark.integration`
+и автоматически пропускается, если PostgreSQL недоступен.
 
-* Задание токена для переменной окружения ```VK_USER_TOKEN```:
+## Линтеры и типизация
 
 ```bash
-# vk1.a.kr...dQ - токен пользователя ВК
-bash -c "sed -i 's/VK_USER_TOKEN=your_user_token/VK_USER_TOKEN=vk1.a.kr...dQ/' .env"
+poetry run ruff check .
+poetry run mypy app core services infra
 ```
 
-<img src="./Demo/4-Local-Setup/2-3.png" width="100%">
+- **ruff** — линтер (правила `E4/E7/E9/F`, line-length 120).
+- **mypy** — strict (`disallow_untyped_defs`, `no_implicit_optional`), блокирующий в CI.
+- **pre-commit** — хуки ruff + mypy (`.pre-commit-config.yaml`).
 
-### 4.3. Запуск Docker
-
-* Запуск Docker Desktop. Его наличие необходимо для запуска Docker-контейнеров
-
-* Сборка и запуск Docker:
+## Pre-commit
 
 ```bash
-docker compose build 
-docker compose up -d
+poetry run pre-commit install             # установить git-хук (однократно)
+poetry run pre-commit run --all-files     # прогнать все хуки
 ```
 
-<img src="./Demo/4-Local-Setup/3.gif" width="100%">
+Хуки: **ruff** (`check --fix`) и **mypy** (strict). Хуки используют инструменты из venv,
+поэтому запускайте pre-commit через `poetry run`.
 
-### 4.4. Тестирование приложения
+## Логирование
 
-* Проверка наличия Docker-контейнеров и запуск тестирования функционала приложения:
+Структурированные JSON-логи с `correlation_id` (через `contextvars`):
+
+```json
+{"ts": "...", "level": "INFO", "logger": "app.bot", "message": "Bot is running...", "correlation_id": "123:456"}
+```
+
+`correlation_id` выставляется на каждое входящее событие (`user_id:message_id`) и
+пробрасывается через все вызовы VK API и БД.
+
+## Observability (Prometheus + Grafana)
+
+Бот экспонирует метрики на `:8001/metrics` (HTTP-сервер в фоновом потоке).
+
+Метрики: `bot_events_total`, `vk_requests_total`, `vk_request_duration_seconds`, `active_users`.
+
+- **Prometheus**: `http://localhost:9090` (scrape `app:8001`, target `findmebot`).
+- **Grafana**: `http://localhost:3000` (логин `admin`/`admin`), дашборд «FindMeBot».
 
 ```bash
-docker-compose ps
-docker-compose run test
+docker compose up -d prometheus grafana
 ```
 
-<img src="./Demo/4-Local-Setup/4.gif" width="100%">
-
-### 4.5. Подключение к административной панели СУБД PostgreSQL
-
-* Ссылка для подключения: [http://localhost:5050/](http://localhost:5050/)
-
-* Данные администратора БД для входа в административную панель PostgreSQL:
-
-```
-Почта: admin@findme.com
-Пароль: Admin123!
-```
-
-* `Register...` ➝ `Server...`. Данные соединения:
-
-```
-Host: db
-Port: 5432
-Maintenance database: findme_db
-Username: postgres
-Password: postgres
-```
-
-<img src="./Demo/4-Local-Setup/5.gif" width="100%">
-
-### 4.6. Проверка работы приложения
-
-* Главная страница сообщества ➝ ```Сообщение``` ➝ ```Перейти к диалогу с сообществом```. Разрешаем отправку сообщений (если потребуется) и проверяем работу бота, нажав на кнопку ```Начать```
-
-<img src="./Demo/4-Local-Setup/6.gif" width="100%">
-
-## 5. Инструкция по деплою проекта на сервере
-
-### 5.1. Покупка сервера и подключение к нему
-
-* Рег.RU - Облачный сервер с предустановленным Docker: [https://www.reg.ru/cloud/docker](https://www.reg.ru/cloud/docker)
-
-* Пример IP-адреса и информация о сервере для покупки:
-
-```
-- IP-адрес: 95.163.223.69
-- Предустановленный Docker: да 
-- Образ: Ubuntu
-- Тарифы и конфигурации: производительный
-- Тариф: HP C2-M2-D40
-- Регион размещения: Москва
-- Плавающий (публичный) IP-адрес: да
-- Резервное копирование: да
-```
-
-* Вход на сервер после его приобретения:
+## Миграции (Alembic)
 
 ```bash
-ssh root@95.163.223.69
+poetry run alembic upgrade head                 # применить миграции
+poetry run alembic revision --autogenerate -m "описание"  # создать миграцию
+poetry run alembic downgrade -1                 # откатить
 ```
 
-<img src="./Demo/5-Server-Deploy/1.gif" width="100%">
+При первом переходе с `create_all` на существующей БД — `poetry run alembic stamp head`.
 
-### 5.2. Подготовка сервера для деплоя
+## Docker
 
-* Создание пользователя и добавление его в группу sudo:
+- **multi-stage** сборка (builder → runtime);
+- **non-root** пользователь `appuser` (uid 10001);
+- **healthcheck** у сервиса `app`;
+- `psycopg2-binary` (без компиляции, готовый wheel).
 
-```bash
-adduser myappuser && usermod -aG sudo myappuser
-```
+## CI/CD
 
-* Установка зависимостей:
+GitHub Actions (`.github/workflows/ci.yml`): линт (ruff), типизация (mypy, blocking),
+безопасность (bandit, pip-audit), сборка Docker-образа, миграции (Alembic) и тесты.
 
-```bash
-apt update && apt upgrade -y && apt install -y git nginx ufw
-```
+## Лимиты и ограничения
 
-* Настройка firewall:
+- **VK API rate limit** — количество запросов/сек и в сутки; обрабатывается retry (error code 6).
+- **Синхронный Long Poll** — обработка событий в одном потоке; ресурсоёмкая операция
+  одного пользователя замедляет остальных.
+- **In-memory `users_list`** — пользователи держатся в памяти, состояние не масштабируется
+  и теряется при рестарте (перечитывается из БД).
+- **`except Exception`** — в `app/bot.py` оставлен осознанно (устойчивость бота к любому
+  событию), с комментариями.
+- **`psycopg2-binary`** — осознанный выбор для pet-проекта (быстрее сборка).
+- **`.git` ~218 MB** — в истории остались старые гифки `Demo/` (история не переписана,
+  `filter-repo` не выполнялся).
 
-```bash
-sudo ufw allow 5432 && sudo ufw allow 5050 && sudo ufw allow 22 && ufw allow 80 && sudo ufw --force enable
-```
+## License
 
-* Запуск Docker, добавление пользователя в группу docker и его переподключение на сервер для утверждения прав:
-
-```bash
-# На выбранном сервере Docker уже предустановлен
-systemctl enable docker && systemctl start docker && usermod -aG docker myappuser && exit
-```
-
-```bash
-# Вход по паролю, заданному пользователю через adduser myappuser
-ssh myappuser@95.163.223.69
-```
-
-<img src="./Demo/5-Server-Deploy/2.gif" width="100%">
-
-### 5.3. Клонирование репозитория. Подготовка переменных окружения
-
-* Клонирование репозитория:
-
-```bash
-git clone https://github.com/maxter9595/FindMeBot.git && cd FindMeBot
-```
-
-* Копирование содержимого ```env_example``` в ```env```:
-
-```bash
-cp .env_example .env
-```
-
-<img src="./Demo/5-Server-Deploy/3-1.gif" width="100%">
-
-* Задание токена для переменной окружения ```VK_GROUP_TOKEN```:
-
-```bash
-# vk1.a.i-xX...xg - токен сообщества ВК
-sed -i 's/VK_GROUP_TOKEN=your_group_token/VK_GROUP_TOKEN=vk1.a.i-xX...xg/' .env
-```
-
-<img src="./Demo/5-Server-Deploy/3-2.png" width="100%">
-
-* Задание токена для переменной окружения ```VK_GROUP_TOKEN```:
-
-```bash
-# vk1.a.kr...dQ - токен пользователя ВК
-sed -i 's/VK_USER_TOKEN=your_user_token/VK_USER_TOKEN=vk1.a.kr...dQ/' .env
-```
-
-<img src="./Demo/5-Server-Deploy/3-3.png" width="100%">
-
-### 5.4. Запуск Docker и тестирование функционала
-
-* Сборка и запуск Docker, тестирование функционала:
-
-```bash
-docker compose build && docker compose up -d && docker compose run test
-```
-
-<img src="./Demo/5-Server-Deploy/4.gif" width="100%">
-
-### 5.5. Настройка админской панели СУБД PostgreSQL
-
-* Админка PostgreSQL (через PGAdmin): [http://95.163.223.69:5050/](http://95.163.223.69:5050/)
-
-* Данные администратора БД для входа в административную панель СУБД PostgreSQL:
-
-```
-Почта: admin@findme.com
-Пароль: Admin123!
-```
-
-* `Register...` ➝ `Server...`. Данные соединения к БД в СУБД PostgreSQL:
-
-```
-Host: db
-Port: 5432
-Maintenance database: findme_db
-Username: postgres
-Password: postgres
-```
-
-<img src="./Demo/5-Server-Deploy/5.gif" width="100%">
-
-### 5.6. Проверка работы приложения
-
-* Главная страница сообщества ➝ ```Сообщение``` ➝ ```Перейти к диалогу с сообществом```. Разрешаем отправку сообщений (если потребуется) и проверяем работу бота, нажав на кнопку ```Начать```
-
-<img src="./Demo/4-Local-Setup/6.gif" width="100%">
-
-## 6. Настройка автодеплоя проекта (CI/CD)
-
-### 6.1. Генерация SSH-ключа на локальном ПК
-
-* Генерация SSH-ключа на локальном ПК:
-
-```bash
-ssh-keygen -t ed25519 -C "max.t95@bk.ru"
-```
-
-* Вывод SSH-ключа из локального ПК для копирования:
-
-```bash
-type $env:USERPROFILE\.ssh\id_ed25519.pub
-```
-
-```bash
-# Копируем SSH-ключ
-ssh-ed25519 AAAA...Sk max.t95@bk.ru
-```
-
-<img src="./Demo/6-CI-CD/1.png" width="100%">
-
-### 6.2. Генерация SSH-ключа на сервере
-
-* Вход на сервер:
-
-```bash
-ssh myappuser@95.163.223.69
-```
-
-* Генерация SSH-ключа на сервере:
-
-```bash
-ssh-keygen -t ed25519 -C "max.t95@bk.ru"
-```
-
-* Вывод SSH-ключа из сервера для просмотра:
-
-```bash
-ssh-keygen -y -f ~/.ssh/id_ed25519
-```
-
-```bash
-# SSH-ключ из сервера понадобится для удаленного подключения к GitHub
-ssh-ed25519 AAAA...TT max.t95@bk.ru
-```
-
-<img src="./Demo/6-CI-CD/2.png" width="100%">
-
-### 6.3. Добавление SSH-ключей из локального ПК и сервера в список авторизованных ключей сервера
-
-* Ввод SSH-ключа из сервера в список авторизированных ключей:
-
-```bash
-ssh-keygen -y -f ~/.ssh/id_ed25519 >> ~/.ssh/authorized_keys
-```
-
-* Ввод SSH-ключа из локального ПК в список авторизированных ключей:
-
-```bash
-echo "ssh-ed25519 AAAA...Sk max.t95@bk.ru" >> ~/.ssh/authorized_keys
-```
-
-* Просмотр списка авторизированных ключей:
-
-```bash
-cat ~/.ssh/authorized_keys
-```
-
-```bash
-# В результате должно быть два SSH-ключа в списке авторизованных ключей
-ssh-ed25519 AAAA...TT max.t95@bk.ru
-ssh-ed25519 AAAA...Sk max.t95@bk.ru
-```
-
-<img src="./Demo/6-CI-CD/3.png" width="100%">
-
-### 6.4. Настройка sudo без пароля для CI/CD
-
-* Настройка прав для authorized_keys:
-
-```bash
-chmod 600 ~/.ssh/authorized_keys
-chmod 700 ~/.ssh
-```
-
-* Вход в visudo и добавление параметров для обхода паролей пользователя при деплое:  
-
-```bash
-sudo visudo
-```
-
-```bash
-# Добавляем в конце файла следующее:
-myappuser ALL=(ALL) NOPASSWD: ALL
-```
-
-* Выход из сервера и проверка входа на сервер без пароля:
-
-```bash
-exit
-ssh myappuser@95.163.223.69
-# Если всё ок — войдём без пароля
-```
-
-<img src="./Demo/6-CI-CD/4.gif" width="100%">
-
-### 6.5. Привязка SSH-ключа к GitHub
-
-* Вывод публичного SSH-ключа для интеграции с GitHub:
-
-```bash
-cat ~/.ssh/id_ed25519.pub
-```
-
-```bash
-# Копируем все, что будет выведено
-ssh-ed25519 AAAA...TT max.t95@bk.ru
-```
-
-* Привязка публичного ключа к GitHub:
-
-   * ```Сайт GitHub``` → ```Settings``` → ```SSH and GPG keys``` → ```New SSH key```. Заполняем параметры SHH-ключа:
-
-     * Тип ключа: ```Authentication Key``` 
-  
-     * Имя ключа: ```VM-server```
-
-     * В поле ```Key``` добавляем содержимое SSH-ключа. Пример - ```ssh-ed25519 AAAA...TT max.t95@bk.ru```
-
-  * После добавления параметров SSH-ключа нажимаем ```Add SSH key```
-
-<img src="./Demo/6-CI-CD/5.png" width="100%">
-
-### 6.6.Настройка файла SSH-конфигурации. Проверка подключения к GitHub
-
-* Внесение GitHub в список известных хостов сервера:
-
-```bash
-ssh-keyscan -H github.com >> ~/.ssh/known_hosts
-```
-
-* Настройка конфигурации для SSH:
-
-```bash
-nano ~/.ssh/config
-```
-
-```
------ ~/.ssh/config -----
-Host github.com
-    HostName github.com
-    User git
-    IdentityFile ~/.ssh/id_ed25519
------ ~/.ssh/config -----
-```
-
-* Установка прав для файла SSH-конфигурации:
-
-```bash
-chmod 600 ~/.ssh/config
-```
-
-* Проверка взаимодействия с GitHub:
-
-```bash
-ssh -T git@github.com
-# Если всё ок — увидим следующее сообщение:
-# Hi <логин>! You've successfully authenticated ...
-```
-
-<img src="./Demo/6-CI-CD/6.gif" width="100%">
-
-### 6.7. Установка значений secret-параметров GitHub-репозитория для автодеплоя
-
-* Ввод команды на сервере для получения ```SSH_PRIVATE_KEY```:
-
-```bash
-cat ~/.ssh/id_ed25519
-```
-
-```bash
-# Копируем все вместе с комментариями BEGIN и END
------BEGIN OPENSSH PRIVATE KEY----- 
-b3...= 
------END OPENSSH PRIVATE KEY-----
-```
-
-* Ввод secrets для автодеплоя GitHub-репозитория:
-
-  * SSH_HOST: ```95.163.223.69``` (или другой IP-адрес сервера)
-
-  * SSH_USER: ```myappuser```
-
-  * SSH_PRIVATE_KEY: результат команды ```cat ~/.ssh/id_ed25519``` на сервере
-
-  * VK_GROUP_TOKEN: токен сообщества ВК
-
-  * VK_USER_TOKEN: токен пользователя ВК
-
-<img src="./Demo/6-CI-CD/7-1.png" width="100%">
-
-* После установки secrets проверяем функционал автодеплоя
-
-<img src="./Demo/6-CI-CD/7-2.gif" width="100%">
+[MIT](LICENSE.txt) © Maxim Terletskii

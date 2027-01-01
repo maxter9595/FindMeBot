@@ -25,18 +25,47 @@ jobs:
           --health-retries 5
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+
+      - name: Install Poetry
+        run: |
+          pipx install poetry==2.5.4
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+          cache: poetry
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest pytest-mock requests-mock
+          poetry config virtualenvs.create true
+          poetry env use python3.10
+          poetry install --no-interaction
+
+      - name: Lint
+        run: |
+          poetry run ruff check .
+
+      - name: Type check (mypy)
+        run: |
+          poetry run mypy app core services infra
+
+      - name: Security scan (bandit)
+        run: |
+          poetry run bandit -c pyproject.toml -r app core services infra -q
+
+      - name: Audit dependencies (pip-audit)
+        # Non-blocking: known CVEs are in transitive dev deps (filelock, pytest)
+        continue-on-error: true
+        run: |
+          poetry run pip-audit
+
+      - name: Build Docker image
+        run: |
+          docker build -t findmebot:ci .
 
       - name: Create .env file for testing
         run: |
@@ -49,19 +78,26 @@ jobs:
           echo "VK_USER_TOKEN=test_vk_user_token" >> .env
           echo "API_LONG_POLL_VERSION=5.199" >> .env
 
-      - name: Run database tests
+      - name: Run database migrations
         env:
+          DB_NAME: test_findme_db
+          USER_NAME_DB: postgres
+          USER_PASSWORD_DB: postgres
+          DB_HOST: localhost
+          DB_PORT: 5432
+        run: |
+          poetry run alembic upgrade head
+
+      - name: Run tests
+        env:
+          DB_NAME: test_findme_db
           TEST_DB_NAME: test_findme_db
           USER_NAME_DB: postgres
           USER_PASSWORD_DB: postgres
           DB_HOST: localhost
           DB_PORT: 5432
         run: |
-          python -m pytest tests/test_check_db.py tests/test_repository.py -v
-
-      - name: Run VK service tests
-        run: |
-          python -m pytest tests/test_user.py tests/test_vk_service.py -v
+          poetry run pytest -q
 
   deploy:
     needs: test
@@ -69,7 +105,7 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup SSH agent
         uses: webfactory/ssh-agent@v0.9.0
