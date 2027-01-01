@@ -1,0 +1,44 @@
+[project]
+name = "findme-bot"
+version = "0.1.0"
+description = "VK chat bot for finding a partner"
+authors = [{ name = "Maxim Terletskii" }]
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "python-dotenv (>=1.0.1,<2.0.0)",
+    "python-dateutil (>=2.9.0,<3.0.0)",
+    "requests (>=2.31.0,<3.0.0)",
+    "vk-api (>=11.9.9,<12.0.0)",
+    "SQLAlchemy (>=2.0.29,<3.0.0)",
+    "SQLAlchemy-Utils (>=0.41.2,<0.42.0)",
+    "psycopg2 (>=2.9.9,<3.0.0)",
+]
+
+[tool.poetry]
+packages = [
+    { include = "app" },
+    { include = "core" },
+    { include = "VK" },
+    { include = "CheckDb" },
+    { include = "Repository" },
+]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.2.0"
+pytest-mock = "^3.14.0"
+requests-mock = "^1.11.0"
+ruff = "^0.17.8"
+mypy = "^2.5.0"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.mypy]
+python_version = "3.10"
