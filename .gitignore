@@ -54,3 +54,6 @@ __pycache__/
 .serverless/
 .fusebox/
 .dynamodb/
+
+# Demo assets (large binaries, kept out of git)
+Demo/
