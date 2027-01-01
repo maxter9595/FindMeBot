@@ -140,7 +140,17 @@ poetry run mypy app core services infra
 
 - **ruff** — линтер (правила `E4/E7/E9/F`, line-length 120).
 - **mypy** — strict (`disallow_untyped_defs`, `no_implicit_optional`), блокирующий в CI.
-- **pre-commit** — `poetry run pre-commit run --all-files`.
+- **pre-commit** — хуки ruff + mypy (`.pre-commit-config.yaml`).
+
+## Pre-commit
+
+```bash
+poetry run pre-commit install             # установить git-хук (однократно)
+poetry run pre-commit run --all-files     # прогнать все хуки
+```
+
+Хуки: **ruff** (`check --fix`) и **mypy** (strict). Хуки используют инструменты из venv,
+поэтому запускайте pre-commit через `poetry run`.
 
 ## Логирование
 
