@@ -5,7 +5,7 @@ import requests
 from dateutil.relativedelta import relativedelta
 
 from core.entities import Card, Criteria
-from VK.Classes.Result import Result
+from services.vk.result import Result
 
 VK_TIMEOUT = 10
 VK_RATE_LIMIT_CODE = 6

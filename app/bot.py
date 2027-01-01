@@ -8,9 +8,9 @@ from vk_api import VkUpload
 from vk_api.longpoll import VkEventType, VkLongPoll
 from vk_api.utils import get_random_id
 
-import VK.messages as ms
+import services.vk.texts as ms
 from core.entities import Card, User
-from VK.Classes.VKService import VKService
+from services.vk.vk_service import VKService
 
 
 class VKBot:

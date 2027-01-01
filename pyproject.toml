@@ -21,9 +21,7 @@ dependencies = [
 packages = [
     { include = "app" },
     { include = "core" },
-    { include = "VK" },
-    { include = "CheckDb" },
-    { include = "Repository" },
+    { include = "services" },
     { include = "infra" },
 ]
 

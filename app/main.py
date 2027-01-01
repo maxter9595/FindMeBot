@@ -1,6 +1,6 @@
 """Application entry point (composition root)."""
-from CheckDb.Classes.CheckDb import CheckDb
-from Repository.repository import Repository
+from infra.db.check_db import CheckDb
+from infra.db.repository import Repository
 
 from app.bot import VKBot
 from app.config import Settings

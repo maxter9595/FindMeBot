@@ -1,1 +1,0 @@
-"""VK integration package."""

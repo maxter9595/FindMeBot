@@ -2,8 +2,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from CheckDb.structure import Criteria as DbCriteria
-from Repository.repository import Repository
+from infra.db.models import Criteria as DbCriteria
+from infra.db.repository import Repository
 from core.entities import Card, Criteria, User
 
 

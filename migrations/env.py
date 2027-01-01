@@ -7,11 +7,11 @@ from sqlalchemy import pool
 
 from alembic import context
 
-# Make the project root importable so we can import app.config and CheckDb.structure.
+# Make the project root importable so we can import app.config and infra.db.models.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.config import build_database_url  # noqa: E402
-from CheckDb.structure import Base  # noqa: E402
+from infra.db.models import Base  # noqa: E402
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

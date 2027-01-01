@@ -1,6 +1,6 @@
 """Tests for VK message builders (pure functions, no network)."""
 from core.entities import Card, Criteria, User
-from VK import messages as ms
+from services.vk import texts as ms
 
 
 def _make_user():

@@ -1,6 +1,6 @@
 from typing import Optional
 
-from CheckDb.structure import Cities, Criteria as DbCriteria, Exceptions, Favorites, Users
+from infra.db.models import Cities, Criteria as DbCriteria, Exceptions, Favorites, Users
 from core.entities import Card, Criteria, User
 from infra.db.session import session_scope
 

@@ -6,7 +6,7 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy_utils import create_database, database_exists
 
-from CheckDb.structure import Genders, Status, form_tables
+from infra.db.models import Genders, Status, form_tables
 
 
 class CheckDb():

@@ -3,8 +3,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from core.entities import Criteria
-from VK.Classes.Result import Result
-from VK.Classes.VKService import VKService
+from services.vk.result import Result
+from services.vk.vk_service import VKService
 
 
 class TestVKService:
@@ -23,7 +23,7 @@ class TestVKService:
         criteria.has_photo = 1
         return criteria
 
-    @patch('VK.Classes.VKService.requests.get')
+    @patch('services.vk.vk_service.requests.get')
     def test_get_users_info_success(self, mock_get, vk_service):
         mock_response = MagicMock()
         mock_response.status_code = 200
@@ -43,7 +43,7 @@ class TestVKService:
         assert result is not None
         assert result['first_name'] == 'Test'
 
-    @patch('VK.Classes.VKService.requests.get')
+    @patch('services.vk.vk_service.requests.get')
     def test_get_users_info_failure(self, mock_get, vk_service):
         mock_response = MagicMock()
         mock_response.status_code = 500
@@ -53,7 +53,7 @@ class TestVKService:
 
         assert result is None
 
-    @patch('VK.Classes.VKService.requests.get')
+    @patch('services.vk.vk_service.requests.get')
     def test_users_search_success(self, mock_get, vk_service, test_criteria):
         mock_response = MagicMock()
         mock_response.status_code = 200
@@ -108,7 +108,7 @@ class TestVKService:
 
     def test_get_users_info_does_not_print_response(self, capsys, vk_service):
         """Bug: `print(response.json())` leaked PII to stdout."""
-        with patch('VK.Classes.VKService.requests.get') as mock_get:
+        with patch('services.vk.vk_service.requests.get') as mock_get:
             mock_get.return_value = MagicMock(
                 status_code=200,
                 json=lambda: {'response': [{
@@ -123,7 +123,7 @@ class TestVKService:
 
     def test_users_search_does_not_print_response(self, capsys, vk_service, test_criteria):
         """Bug: `print(response.json())` leaked PII to stdout."""
-        with patch('VK.Classes.VKService.requests.get') as mock_get:
+        with patch('services.vk.vk_service.requests.get') as mock_get:
             mock_get.return_value = MagicMock(
                 status_code=200,
                 json=lambda: {'response': {'items': []}}
@@ -134,7 +134,7 @@ class TestVKService:
         assert captured.out == ''
 
     def test_vk_get_retries_on_rate_limit(self):
-        from VK.Classes.VKService import _vk_get
+        from services.vk.vk_service import _vk_get
 
         rate_limited = MagicMock()
         rate_limited.status_code = 200
@@ -143,8 +143,8 @@ class TestVKService:
         ok.status_code = 200
         ok.json.return_value = {'response': []}
 
-        with patch('VK.Classes.VKService.requests.get', side_effect=[rate_limited, ok]) as mock_get, \
-                patch('VK.Classes.VKService.time.sleep'):
+        with patch('services.vk.vk_service.requests.get', side_effect=[rate_limited, ok]) as mock_get, \
+                patch('services.vk.vk_service.time.sleep'):
             result = _vk_get('http://example.com', {})
 
         assert mock_get.call_count == 2
