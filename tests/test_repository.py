@@ -4,7 +4,7 @@ import pytest
 
 from CheckDb.structure import Criteria as DbCriteria
 from Repository.repository import Repository
-from core.entities import Criteria, User
+from core.entities import Card, Criteria, User
 
 
 class TestRepository:
@@ -140,3 +140,89 @@ class TestRepository:
         added = [call.args[0] for call in mock_session.add.call_args_list]
         criteria = next(obj for obj in added if isinstance(obj, DbCriteria))
         assert criteria.id is None
+
+    @pytest.fixture
+    def user_with_card(self):
+        user = User(123)
+        card = Card(kind=Card.FIND, id=7, first_name="A", last_name="B", photos=["p1"], city_id=1)
+        card.gender = 2
+        user.set_list_cards([card])
+        user.set_index_view(0)
+        return user
+
+    @patch('infra.db.session.get_session_factory')
+    def test_add_favorites_creates_new(self, mock_factory, repository, user_with_card):
+        mock_session = MagicMock()
+        mock_factory.return_value.return_value = mock_session
+        mock_session.query.return_value.filter_by.return_value.first.return_value = None
+
+        repository.add_favorites(user_with_card)
+
+        assert mock_session.add.called
+
+    @patch('infra.db.session.get_session_factory')
+    def test_add_exceptions_creates_new(self, mock_factory, repository, user_with_card):
+        mock_session = MagicMock()
+        mock_factory.return_value.return_value = mock_session
+        mock_session.query.return_value.filter_by.return_value.first.return_value = None
+
+        repository.add_exceptions(user_with_card)
+
+        assert mock_session.add.called
+
+    @patch('infra.db.session.get_session_factory')
+    def test_delete_favorites_removes(self, mock_factory, repository):
+        mock_session = MagicMock()
+        mock_factory.return_value.return_value = mock_session
+        existing = MagicMock()
+        mock_session.query.return_value.filter_by.return_value.first.return_value = existing
+
+        repository.delete_favorites(123, 7)
+
+        mock_session.delete.assert_called_once_with(existing)
+
+    @patch('infra.db.session.get_session_factory')
+    def test_get_favorites_returns_cards(self, mock_factory, repository):
+        mock_session = MagicMock()
+        mock_factory.return_value.return_value = mock_session
+        item = MagicMock()
+        item.id = 7
+        item.first_name = "A"
+        item.last_name = "B"
+        item.age = 25
+        item.gender_id = 2
+        item.profile = "profile"
+        item.photo1 = "p1"
+        item.photo2 = ""
+        item.photo3 = ""
+        city = MagicMock()
+        city.id = 1
+        city.name = "Moscow"
+        mock_session.query.return_value.join.return_value.filter.return_value.all.return_value = [(item, city)]
+
+        result = repository.get_favorites(123)
+
+        assert len(result) == 1
+        assert result[0].kind == Card.FAVORITE
+
+    @patch('infra.db.session.get_session_factory')
+    def test_save_criteria_updates_existing(self, mock_factory, repository):
+        mock_session = MagicMock()
+        mock_factory.return_value.return_value = mock_session
+
+        user = User(123)
+        criteria = Criteria()
+        criteria.id = 1
+        criteria.gender_id = 2
+        criteria.status = 2
+        criteria.age_from = 20
+        criteria.age_to = 30
+        criteria.city = {'id': 1, 'name': 'Moscow'}
+        criteria.has_photo = 1
+        user.set_criteria(criteria)
+
+        mock_session.query.return_value.filter_by.return_value.first.return_value = MagicMock()
+
+        repository.save_criteria(user)
+
+        mock_session.commit.assert_called()

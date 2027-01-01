@@ -23,6 +23,9 @@ pids/
 lib-cov/
 coverage/
 .nyc_output/
+.coverage
+.coverage.*
+htmlcov/
 
 # Build and dependency files
 .grunt/

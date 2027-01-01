@@ -44,6 +44,11 @@ jobs:
         run: |
           poetry run ruff check .
 
+      - name: Type check (mypy, non-blocking)
+        continue-on-error: true
+        run: |
+          poetry run mypy .
+
       - name: Create .env file for testing
         run: |
           echo "DB_NAME=test_findme_db" > .env
@@ -73,7 +78,7 @@ jobs:
           DB_HOST: localhost
           DB_PORT: 5432
         run: |
-          poetry run pytest -v
+          poetry run pytest -q
 
   deploy:
     needs: test
