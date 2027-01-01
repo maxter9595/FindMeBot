@@ -5,10 +5,10 @@ RUN pip install --no-cache-dir poetry
 
 WORKDIR /app
 
-COPY pyproject.toml poetry.lock ./
+COPY pyproject.toml poetry.lock README.md ./
 
 RUN poetry config virtualenvs.in-project true \
-    && poetry install --without dev --no-interaction --no-ansi
+    && poetry install --no-root --without dev --no-interaction --no-ansi
 
 # --- Runtime stage: minimal, non-root ---
 FROM python:3.10-slim
