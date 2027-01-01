@@ -1,7 +1,9 @@
 import sqlalchemy as sq
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import DeclarativeBase
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    """Base class for all ORM models."""
 
 
 class Genders(Base):
@@ -348,7 +350,7 @@ class Exceptions(Base):
     )
 
 
-def form_tables(engine):
+def form_tables(engine: sq.Engine) -> None:
     """
     Назначение: создание таблиц в БД
 

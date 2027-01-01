@@ -2,6 +2,7 @@
 import json
 import logging
 from io import BytesIO
+from typing import Any, Optional
 
 import requests
 import vk_api
@@ -10,7 +11,9 @@ from vk_api.longpoll import VkEventType, VkLongPoll
 from vk_api.utils import get_random_id
 
 import services.vk.texts as ms
+from app.config import Settings
 from core.entities import Card, User
+from infra.db.repository import Repository
 from services.vk.vk_service import VKService
 
 logger = logging.getLogger(__name__)
@@ -19,7 +22,7 @@ logger = logging.getLogger(__name__)
 class VKBot:
     """Holds all bot state and VK/dialog logic (replaces the module-level globals)."""
 
-    def __init__(self, settings, repository):
+    def __init__(self, settings: Settings, repository: Repository) -> None:
         self.settings = settings
         self.repository = repository
         self.token = settings.vk_group_token
@@ -31,13 +34,13 @@ class VKBot:
 
     # --- messaging ---------------------------------------------------------
 
-    def send_message(self, message):
+    def send_message(self, message: dict) -> Any:
         """Send a pre-built message payload via VK API."""
         return self.vk_session.method('messages.send', message)
 
     # --- registration / profile flow ---------------------------------------
 
-    def handle_start(self, user_id):
+    def handle_start(self, user_id: int) -> None:
         """Handle the start command: load profile from VK and greet, or resume registration."""
         if user_id not in self.users_list:
             user = User(user_id)
@@ -61,7 +64,7 @@ class VKBot:
             message_id = self.handle_registration(self.users_list[user_id])
             self.users_list[user_id].set_id_msg_edit_id(message_id)
 
-    def handle_registration(self, user):
+    def handle_registration(self, user: User) -> Any:
         """Handle the "register" button: delete old edit message, send registration form."""
         if user.get_id_msg_edit_id() > -1:
             self.vk_session.method(
@@ -71,13 +74,13 @@ class VKBot:
         message_registration = ms.get_registration_message(user)
         return self.send_message(message_registration)
 
-    def send_ask_edit_anketa(self, user, str_arg):
+    def send_ask_edit_anketa(self, user: User, str_arg: str) -> None:
         """Ask the user to edit one profile field and set the current step."""
         user.set_step('anketa_' + str_arg)
         message_edit = ms.get_edit_message(user.get_user_id(), str_arg)
         self.send_message(message_edit)
 
-    def set_param(self, user, text):
+    def set_param(self, user: User, text: str) -> None:
         """Store the current profile/criteria field based on the user's active step."""
         if user.get_step() == 'anketa_first_name':
             user.set_first_name(text)
@@ -107,10 +110,10 @@ class VKBot:
                     user.get_criteria().gender_id = 2
             elif user.get_step() == 'criteria_age':
                 try:
-                    age = text.split('-')
-                    if len(age) == 2:
-                        age_from = int(age[0].strip())
-                        age_to = int(age[1].strip())
+                    age_range = text.split('-')
+                    if len(age_range) == 2:
+                        age_from = int(age_range[0].strip())
+                        age_to = int(age_range[1].strip())
                         if age_from > age_to:
                             raise ValueError("Начальный возраст не может быть больше конечного")
                         user.get_criteria().age_from = age_from
@@ -136,7 +139,7 @@ class VKBot:
                     city = {'id': 1, 'name': 'Москва'}
                 user.get_criteria().city = city
 
-    def save_anketa(self, user):
+    def save_anketa(self, user: User) -> None:
         """Persist the user profile and delete the edit message."""
         self.repository.add_user(user)
         self.vk_session.method(
@@ -145,7 +148,7 @@ class VKBot:
         )
         user.set_id_msg_edit_id(-1)
 
-    def main_menu(self, user):
+    def main_menu(self, user: User) -> None:
         """Reset navigation state and show the main menu."""
         user.set_list_cards(None)
         user.set_index_view(-1)
@@ -154,7 +157,7 @@ class VKBot:
         message_main_menu = ms.get_main_menu_message(user)
         self.send_message(message_main_menu)
 
-    def _upload_photo(self, url):
+    def _upload_photo(self, url: str) -> dict:
         try:
             if url:
                 img = requests.get(str(url), timeout=10).content
@@ -181,7 +184,7 @@ class VKBot:
 
     # --- search / card navigation flow -------------------------------------
 
-    def find_users(self, user):
+    def find_users(self, user: User) -> None:
         try:
             list_cards = self.vk_srv.users_search(user.get_criteria(), self.token_api)
             if list_cards:
@@ -195,7 +198,7 @@ class VKBot:
             self.send_message(ms.get_message_error_search(user.get_user_id()))
             self.main_menu(user)
 
-    def view_next_card(self, user):
+    def view_next_card(self, user: User) -> None:
         try:
             if user.get_size_list_cards() > 0:
                 next_index = user.get_index_view() + 1
@@ -205,7 +208,7 @@ class VKBot:
 
                 photos = user.get_list_cards()[next_index].photos
                 attachment = []
-                for photo in photos:
+                for photo in photos or []:
                     try:
                         photo_struct = self._upload_photo(photo)
                         if photo_struct:
@@ -233,7 +236,7 @@ class VKBot:
             logger.error(f"Critical error in view_next_card: {e}")
             self.main_menu(user)
 
-    def view_back_card(self, user):
+    def view_back_card(self, user: User) -> None:
         try:
             next_index = user.get_index_view() - 1
             if next_index < 0:
@@ -242,7 +245,7 @@ class VKBot:
 
             photos = user.get_list_cards()[next_index].photos
             attachment = []
-            for photo in photos:
+            for photo in photos or []:
                 try:
                     photo_struct = self._upload_photo(photo)
                     if photo_struct:
@@ -259,7 +262,7 @@ class VKBot:
             logger.error(f"Error in view_back_card: {e}")
             self.main_menu(user)
 
-    def check_user(self, user_id):
+    def check_user(self, user_id: int) -> Optional[User]:
         """Load a known user from DB and show menu, or invite an unknown user."""
         user = self.repository.get_user(user_id)
         if user is None:
@@ -270,7 +273,7 @@ class VKBot:
 
     # --- criteria / favorites / exceptions flow ----------------------------
 
-    def handle_criteria(self, user):
+    def handle_criteria(self, user: User) -> Any:
         if user.get_criteria() is None:
             user.set_criteria(self.repository.open_criteria(user.get_user_id()))
         message_criteria = ms.get_message_criteria(user)
@@ -281,15 +284,15 @@ class VKBot:
             )
         return self.send_message(message_criteria)
 
-    def send_ask_edit_criteria(self, user, str_arg):
+    def send_ask_edit_criteria(self, user: User, str_arg: str) -> None:
         user.set_step('criteria_' + str_arg)
         message_edit = ms.get_edit_message(user.get_user_id(), str_arg)
         self.send_message(message_edit)
 
-    def add_favorites(self, user):
+    def add_favorites(self, user: User) -> None:
         self.repository.add_favorites(user)
 
-    def go_to_favorites(self, user):
+    def go_to_favorites(self, user: User) -> None:
         list_cards = self.repository.get_favorites(user.get_user_id())
         if list_cards is not None:
             user.set_list_cards(list_cards)
@@ -298,7 +301,7 @@ class VKBot:
         else:
             self.send_message(ms.get_message_error_search(user.get_user_id()))
 
-    def delete_from_list(self, user):
+    def delete_from_list(self, user: User) -> None:
         if len(user.get_list_cards()) > 0:
             if user.get_list_cards()[0].kind == Card.FAVORITE:
                 self.repository.delete_favorites(user.get_user_id(), user.get_card().id)
@@ -308,7 +311,7 @@ class VKBot:
         user.delete_card()
         self.view_next_card(user)
 
-    def save_criteria(self, user):
+    def save_criteria(self, user: User) -> None:
         self.repository.save_criteria(user)
         self.vk_session.method(
             'messages.delete',
@@ -318,7 +321,7 @@ class VKBot:
         self.send_message(ms.get_message_done_registration(user.get_user_id()))
         self.main_menu(user)
 
-    def go_to_exceptions(self, user):
+    def go_to_exceptions(self, user: User) -> None:
         list_cards = self.repository.get_exceptions(user.get_user_id())
         if list_cards is not None:
             user.set_list_cards(list_cards)
@@ -327,17 +330,17 @@ class VKBot:
         else:
             self.send_message(ms.get_message_error_search(user.get_user_id()))
 
-    def add_exceptions(self, user):
+    def add_exceptions(self, user: User) -> None:
         self.repository.add_exceptions(user)
 
     # --- event loop --------------------------------------------------------
 
-    def run(self):
+    def run(self) -> None:
         logger.info('Bot is running...')
         for event in VkLongPoll(self.vk_session).listen():
             self._handle_event(event)
 
-    def _handle_event(self, event):
+    def _handle_event(self, event: Any) -> None:
         try:
             if event.type == VkEventType.MESSAGE_NEW and event.to_me and event.text:
                 text = event.text.lower()
@@ -378,14 +381,14 @@ class VKBot:
                 'random_id': get_random_id(),
             })
 
-    def _handle_payload(self, event, payload):
+    def _handle_payload(self, event: Any, payload: dict) -> None:
         user_id = event.user_id
 
         if payload.get('action_edit_anketa'):
-            self.send_ask_edit_anketa(self.users_list[user_id], payload.get('action_edit_anketa'))
+            self.send_ask_edit_anketa(self.users_list[user_id], payload.get('action_edit_anketa'))  # type: ignore[arg-type]
 
         elif payload.get('action_edit_criteria'):
-            self.send_ask_edit_criteria(self.users_list[user_id], payload.get('action_edit_criteria'))
+            self.send_ask_edit_criteria(self.users_list[user_id], payload.get('action_edit_criteria'))  # type: ignore[arg-type]
 
         elif payload.get('action_save_criteria'):
             self.save_criteria(self.users_list[user_id])

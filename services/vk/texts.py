@@ -15,7 +15,7 @@ edit_dict = {
             }
 
 
-def get_hello_message(user_id, first_name):
+def get_hello_message(user_id: int, first_name: str) -> dict:
     text_message = f'🚀 Привет, {first_name}!  👋  Я – бот, который экономит ' \
     f'твое время и помогает найти любовь быстро и легко! ' \
     f' ⏱️  Хочешь зарегистрироваться и начать поиск своей второй половинки?'
@@ -33,7 +33,7 @@ def get_hello_message(user_id, first_name):
     return message
 
 
-def get_hello_message_error(user_id):
+def get_hello_message_error(user_id: int) -> dict:
     text_message = '🚀 Привет! ' \
                    'Извините, сервис не доступен.' \
                    'Попробуйте отправить сообщение позже.'
@@ -47,7 +47,7 @@ def get_hello_message_error(user_id):
     return message
 
 
-def get_registration_message(user: User):
+def get_registration_message(user: User) -> dict:
     text_message = 'Анкета:\n' \
                    'новое значение - нажать кнопку\n'
     settings = dict(one_time=False, inline=True)
@@ -89,7 +89,7 @@ def get_registration_message(user: User):
     return message
 
 
-def get_edit_message(user_id, str_arg):
+def get_edit_message(user_id: int, str_arg: str) -> dict:
     text_message = 'Задайте новое значение ' + edit_dict[str_arg] + ':'
     if 'gender' in str_arg:
         text_message += ' 1 - Женщина, 2 - Мужчина'
@@ -109,7 +109,7 @@ def get_edit_message(user_id, str_arg):
     return message
 
 
-def get_main_menu_message(user: User):
+def get_main_menu_message(user: User) -> dict:
     text_message = 'Главное меню'
     keyboard = VkKeyboard(one_time=False)
     keyboard.add_button('Поиск', color=VkKeyboardColor.PRIMARY,
@@ -137,7 +137,7 @@ def get_main_menu_message(user: User):
     return message
 
 
-def get_message_invitation(user_id):
+def get_message_invitation(user_id: int) -> dict:
     text_message = 'Для начала регистрации отправьте "start"'
     message = {
         'user_id': user_id,
@@ -147,7 +147,7 @@ def get_message_invitation(user_id):
     return message
 
 
-def get_message_done_registration(user_id):
+def get_message_done_registration(user_id: int) -> dict:
     text_message = 'Регистрация закончена'
     message = {
         'user_id': user_id,
@@ -157,7 +157,7 @@ def get_message_done_registration(user_id):
     return message
 
 
-def get_message_view(attachment, card, user: User):
+def get_message_view(attachment: str, card: Card, user: User) -> dict:
     profile_str = 'https://vk.com/id' + str(card.id)
     text_message = f'{card.first_name} {card.last_name}\n' \
                    f'{profile_str}'
@@ -202,7 +202,7 @@ def get_message_view(attachment, card, user: User):
     return message
 
 
-def get_message_error_search(user_id):
+def get_message_error_search(user_id: int) -> dict:
     text_message = 'По заданным параметрам\nничего найти не удалось'
     message = {
         'user_id': user_id,
@@ -212,7 +212,7 @@ def get_message_error_search(user_id):
     return message
 
 
-def get_message_criteria(user: User):
+def get_message_criteria(user: User) -> dict:
     text_message = 'Критерии поиска:\n' \
                    'новое значение - нажать кнопку\n'
     criteria = user.get_criteria()

@@ -1,9 +1,10 @@
 """Shared database engine and session management."""
+from collections.abc import Iterator
 from contextlib import contextmanager
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import build_database_url
 
@@ -28,7 +29,7 @@ def get_session_factory() -> sessionmaker:
 
 
 @contextmanager
-def session_scope():
+def session_scope() -> Iterator[Session]:
     """Provide a transactional scope: commit on success, rollback on error, close in finally."""
     session = get_session_factory()()
     try:

@@ -20,12 +20,12 @@ class Repository:
                 first()
 
             if user_query:
-                user_query.first_name = user.get_first_name()
-                user_query.last_name = user.get_last_name()
-                user_query.age = user.get_age()
-                user_query.gender_id = user.get_gender()
+                user_query.first_name = user.get_first_name()  # type: ignore[assignment]
+                user_query.last_name = user.get_last_name()  # type: ignore[assignment]
+                user_query.age = user.get_age()  # type: ignore[assignment]
+                user_query.gender_id = user.get_gender()  # type: ignore[assignment]
                 user_query.city_id = user.get_city()['id']
-                user_query.about_me = user.get_about_me()
+                user_query.about_me = user.get_about_me()  # type: ignore[assignment]
 
             else:
                 city_query = session.query(Cities). \
@@ -66,7 +66,7 @@ class Repository:
         Используем id таблицы для хранения VK ID пользователя
         """
         card = user.get_card()
-        photos = card.photos
+        photos = card.photos or []
 
         profile = 'https://vk.com/id' + str(card.id)
 
@@ -104,7 +104,7 @@ class Repository:
         Используем id таблицы для хранения VK ID пользователя
         """
         card = user.get_card()
-        photos = card.photos
+        photos = card.photos or []
 
         profile = 'https://vk.com/id' + str(card.id)
 
@@ -240,24 +240,25 @@ class Repository:
                 filter(Users.id == user_id).\
                 all()
 
-        if existing_user:
-            user = User(user_id)
-            for item, item2 in existing_user:
-                user.set_first_name(item.first_name)
-                user.set_last_name(item.last_name)
-                user.set_age(item.age)
-                user.set_gender(item.gender_id)
-                user.set_about_me(item.about_me)
-                user.set_city({'id': item2.id, 'title': item2.name})
-
-                criteria = self.open_criteria(user_id)
-                user.set_criteria(criteria)
-                return user
-
-        else:
+        if not existing_user:
             return None
 
-    def open_criteria(self, user_id: int) -> Optional[Criteria]:
+        user = User(user_id)
+        for item, item2 in existing_user:
+            user.set_first_name(item.first_name)
+            user.set_last_name(item.last_name)
+            user.set_age(item.age)
+            user.set_gender(item.gender_id)
+            user.set_about_me(item.about_me)
+            user.set_city({'id': item2.id, 'title': item2.name})
+
+            criteria = self.open_criteria(user_id)
+            user.set_criteria(criteria)
+            return user
+
+        return None
+
+    def open_criteria(self, user_id: int) -> Criteria:
         """
         Выводит критерии пользователя приложения,
         содержащуюся в экземпляре класса Criteria
@@ -271,20 +272,21 @@ class Repository:
                 filter(DbCriteria.user_id == user_id). \
                 all()
 
-        if existing_criteria:
-            criteria = Criteria()
-            for item, item2 in existing_criteria:
-                criteria.id = item.id
-                criteria.gender_id = item.gender_id
-                criteria.status = item.status
-                criteria.age_from = item.age_from
-                criteria.age_to = item.age_to
-                criteria.city = {'id': item2.id, 'name': item2.name}
-                criteria.has_photo = item.has_photo
-                return criteria
-
-        else:
+        if not existing_criteria:
             return Criteria()
+
+        criteria = Criteria()
+        for item, item2 in existing_criteria:
+            criteria.id = item.id
+            criteria.gender_id = item.gender_id
+            criteria.status = item.status
+            criteria.age_from = item.age_from
+            criteria.age_to = item.age_to
+            criteria.city = {'id': item2.id, 'name': item2.name}
+            criteria.has_photo = item.has_photo
+            return criteria
+
+        return Criteria()
 
     def save_criteria(self, user: User) -> None:
         """
@@ -294,6 +296,7 @@ class Repository:
         - экземпляр класса User
         """
         criteria = user.get_criteria()
+        assert criteria.city is not None
 
         with session_scope() as session:
             existing_city = session.query(Cities).\
@@ -312,12 +315,12 @@ class Repository:
                 first()
 
             if criteria_data:
-                criteria_data.gender_id = criteria.gender_id
-                criteria_data.status = criteria.status
-                criteria_data.age_from = criteria.age_from
-                criteria_data.age_to = criteria.age_to
+                criteria_data.gender_id = criteria.gender_id  # type: ignore[assignment]
+                criteria_data.status = criteria.status  # type: ignore[assignment]
+                criteria_data.age_from = criteria.age_from  # type: ignore[assignment]
+                criteria_data.age_to = criteria.age_to  # type: ignore[assignment]
                 criteria_data.city_id = criteria.city['id']
-                criteria_data.has_photo = criteria.has_photo
+                criteria_data.has_photo = criteria.has_photo  # type: ignore[assignment]
 
             else:
                 new_criteria = DbCriteria(

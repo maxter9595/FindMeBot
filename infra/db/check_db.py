@@ -1,4 +1,5 @@
 import logging
+from typing import Optional
 
 import sqlalchemy as sq
 from sqlalchemy_utils import create_database, database_exists
@@ -10,8 +11,8 @@ logger = logging.getLogger(__name__)
 
 
 class CheckDb():
-    def __init__(self):
-        self.error = None
+    def __init__(self) -> None:
+        self.error: Optional[str] = None
         self.tables = ['genders', 'status', 'cities', 'users', 'criteria', 'favorites', 'exceptions']
 
     def exists_db(self) -> bool:
@@ -21,7 +22,7 @@ class CheckDb():
         Выводимый параметр:
         bool : True - есть база данных, False - нет базы данных
         """
-        return database_exists(get_engine().url)
+        return bool(database_exists(get_engine().url))
 
     def create_db(self) -> None:
         """
@@ -53,7 +54,7 @@ class CheckDb():
         """
         return sq.inspect(get_engine()).has_table(table_name)
 
-    def create_tables(self):
+    def create_tables(self) -> None:
         """
         Создает таблицы в БД
         """
@@ -75,7 +76,7 @@ class CheckDb():
             self.error = str(e)
             logger.error(f"Error creating tables: {e}")
 
-    def fill_tables(self):
+    def fill_tables(self) -> None:
         """
         Заполняет таблицу genders и statuses
         """

@@ -44,10 +44,9 @@ jobs:
         run: |
           poetry run ruff check .
 
-      - name: Type check (mypy, non-blocking)
-        continue-on-error: true
+      - name: Type check (mypy)
         run: |
-          poetry run mypy .
+          poetry run mypy app core services infra
 
       - name: Create .env file for testing
         run: |

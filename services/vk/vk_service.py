@@ -1,6 +1,7 @@
 import logging
 import time
 from datetime import datetime
+from typing import Optional
 
 import requests
 from dateutil.relativedelta import relativedelta
@@ -37,7 +38,7 @@ class VKService:
     VKService предоставляет методы для работы с api vk
     """
 
-    def get_users_info(self, token, user_id):
+    def get_users_info(self, token: str, user_id: int) -> Optional[dict]:
         """
         Выполняет get-запрос к vk api users.get с информацией о пользователе
         :param user_id:
@@ -59,13 +60,14 @@ class VKService:
         else:
             return None
 
-    def users_search(self, criteria: Criteria, token) -> dict:
+    def users_search(self, criteria: Criteria, token: str) -> Optional[list]:
 
         """
         Выполняет get-запрос к vk api users.search с поиском пользователей
         :param criteria_dict: словарь критерий поиска
         :return: результат запроса в виде экземпляра класса Result
         """
+        assert criteria.city is not None
         url = 'https://api.vk.com/method/users.search'
         criteria_dict = {
             'sex': criteria.gender_id,
@@ -101,7 +103,7 @@ class VKService:
             return None
 
 
-    def add_photos(self, card, token) -> list:
+    def add_photos(self, card: Card, token: str) -> Card:
         """
         Выполняет добавление информации о фото пользователей
         :param users_list: список пользователей
@@ -111,7 +113,7 @@ class VKService:
         return card
 
 
-    def get_user_photo(self, user_id, token):
+    def get_user_photo(self, user_id: int, token: str) -> list:
         result = self.users_photos(user_id, token)
         photo_dict_likes = {}
         if result.success:
@@ -139,7 +141,7 @@ class VKService:
         else:
             return photo_list[:3]
 
-    def users_photos(self, user_id, token) -> Result:
+    def users_photos(self, user_id: int, token: str) -> Result:
         """
         Получить ссылки на фото пользователя
         :param user_id:
@@ -166,9 +168,9 @@ class VKService:
     def determine_age(self, bdate: str) -> int:
         birth_date = datetime.strptime(bdate, "%d.%m.%Y")
 
-        return relativedelta(datetime.now(), birth_date).years
+        return int(relativedelta(datetime.now(), birth_date).years)
 
-    def get_city_by_name(self, token, text):
+    def get_city_by_name(self, token: str, text: str) -> Optional[dict]:
         """
         Поиск кода города по имени города
         :param token:
@@ -182,7 +184,7 @@ class VKService:
             'access_token': token,
             'v': '5.199'
         }
-        city = ''
+        city: Optional[dict] = None
         response = _vk_get(url, params)
         if response.status_code == 200:
             for item in response.json()['response']['items']:
