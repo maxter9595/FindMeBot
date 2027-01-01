@@ -136,7 +136,7 @@ class VKService:
                         continue
                     likes = (item.get('likes') or {}).get('user_likes')
                     photo_dict_likes[url] = likes if likes is not None else 0
-            except Exception as e:
+            except (KeyError, TypeError, IndexError, AttributeError) as e:
                 logger.error(f'Ошибка в получании данных из результата - {str(e)}')
         else:
             logger.error(f'Ошибка в результате запроса - {result.error}')

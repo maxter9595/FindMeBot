@@ -180,7 +180,7 @@ class VKBot:
         except requests.exceptions.RequestException as e:
             logger.error(f"Error loading photo {url}: {e}")
             return {}
-        except Exception as e:
+        except (vk_api.exceptions.VkApiError, KeyError, IndexError) as e:
             logger.error(f"Unexpected error in _upload_photo: {e}")
             return {}
 
@@ -195,7 +195,7 @@ class VKBot:
                 self.view_next_card(user)
             else:
                 self.send_message(ms.get_message_error_search(user.get_user_id()))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - resilience: keep the bot alive on any search error
             logger.error(f"Error in find_users: {e}")
             self.send_message(ms.get_message_error_search(user.get_user_id()))
             self.main_menu(user)
@@ -217,7 +217,7 @@ class VKBot:
                             attachment.append(
                                 f'photo{photo_struct["owner_id"]}_{photo_struct["photo_id"]}_{photo_struct["access_key"]}'
                             )
-                    except Exception as e:
+                    except (KeyError, IndexError) as e:
                         logger.error(f"Error processing photo {photo}: {e}")
                         continue
 
@@ -230,11 +230,11 @@ class VKBot:
                     try:
                         if not user.get_list_cards()[next_index + 1].photos:
                             self.vk_srv.add_photos(user.get_list_cards()[next_index + 1], self.token_api)
-                    except Exception as e:
+                    except vk_api.exceptions.VkApiError as e:
                         logger.error(f"Error preloading next card: {e}")
             else:
                 self.main_menu(user)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - resilience: keep the bot alive
             logger.error(f"Critical error in view_next_card: {e}")
             self.main_menu(user)
 
@@ -254,13 +254,13 @@ class VKBot:
                         attachment.append(
                             f'photo{photo_struct["owner_id"]}_{photo_struct["photo_id"]}_{photo_struct["access_key"]}'
                         )
-                except Exception as e:
+                except (KeyError, IndexError) as e:
                     logger.error(f"Error processing photo {photo}: {e}")
                     continue
 
             message_view = ms.get_message_view(','.join(attachment) if attachment else '', user.get_card(), user)
             self.send_message(message_view)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - resilience: keep the bot alive
             logger.error(f"Error in view_back_card: {e}")
             self.main_menu(user)
 
@@ -377,7 +377,7 @@ class VKBot:
                         if user:
                             self.users_list[event.user_id] = user
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - resilience: never crash on a single event
             logger.error(f"Error processing event: {e}")
             self.send_message({
                 'user_id': event.user_id,
