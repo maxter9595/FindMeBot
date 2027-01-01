@@ -149,3 +149,53 @@ class TestVKService:
 
         assert mock_get.call_count == 2
         assert result.json() == {'response': []}
+
+    def test_add_photos_sets_photos(self, vk_service):
+        card = MagicMock()
+        card.id = 7
+        vk_service.get_user_photo = MagicMock(return_value=['url1'])
+
+        result = vk_service.add_photos(card, 'token')
+
+        assert result is card
+        assert card.photos == ['url1']
+
+    def test_users_photos_success(self, vk_service):
+        with patch('services.vk.vk_service._vk_get') as mock_get:
+            mock_get.return_value = MagicMock(status_code=200, json=lambda: {'response': []})
+            result = vk_service.users_photos(123, 'token')
+        assert result.success is True
+
+    def test_users_photos_vk_error(self, vk_service):
+        with patch('services.vk.vk_service._vk_get') as mock_get:
+            mock_get.return_value = MagicMock(status_code=200, json=lambda: {'error': {'error_code': 1}})
+            result = vk_service.users_photos(123, 'token')
+        assert result.success is False
+
+    def test_users_photos_http_error(self, vk_service):
+        with patch('services.vk.vk_service._vk_get') as mock_get:
+            mock_get.return_value = MagicMock(status_code=500, json=lambda: {'error': 'x'})
+            result = vk_service.users_photos(123, 'token')
+        assert result.success is False
+
+    def test_get_city_by_name_found(self, vk_service):
+        with patch('services.vk.vk_service._vk_get') as mock_get:
+            mock_get.return_value = MagicMock(
+                status_code=200,
+                json=lambda: {'response': {'items': [{'id': 5, 'title': 'Москва'}]}},
+            )
+            result = vk_service.get_city_by_name('token', 'москва')
+        assert result == {'id': 5, 'name': 'Москва'}
+
+    def test_get_city_by_name_not_found(self, vk_service):
+        with patch('services.vk.vk_service._vk_get') as mock_get:
+            mock_get.return_value = MagicMock(status_code=200, json=lambda: {'response': {'items': []}})
+            result = vk_service.get_city_by_name('token', 'xyz')
+        assert result is None
+
+    def test_get_user_photo_on_error_result(self, vk_service):
+        vk_service.users_photos = MagicMock(return_value=Result(False, None, 'err'))
+
+        result = vk_service.get_user_photo(123, 'token')
+
+        assert result == []

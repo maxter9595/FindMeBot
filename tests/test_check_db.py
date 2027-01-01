@@ -75,3 +75,37 @@ class TestCheckDb:
         assert result is True
         mock_inspect.assert_called_once_with(mock_engine)
         mock_inspector.has_table.assert_called_once_with('test_table')
+
+    @patch('infra.db.check_db.form_tables')
+    @patch('infra.db.check_db.get_engine')
+    def test_create_tables_success(self, mock_get_engine, mock_form_tables):
+        check_db = CheckDb()
+        mock_engine = MagicMock()
+        mock_get_engine.return_value = mock_engine
+
+        with patch.object(check_db, 'exists_tables', return_value=True):
+            check_db.create_tables()
+
+        mock_form_tables.assert_called_once_with(mock_engine)
+        assert check_db.error is None
+
+    @patch('infra.db.check_db.session_scope')
+    def test_fill_tables_seeds_reference_data(self, mock_session_scope):
+        check_db = CheckDb()
+        mock_session = MagicMock()
+        mock_session_scope.return_value.__enter__.return_value = mock_session
+        mock_session.query.return_value.all.return_value = []
+
+        check_db.fill_tables()
+
+        assert mock_session.add_all.call_count == 2
+        assert check_db.error is None
+
+    def test_check_db_success(self):
+        check_db = CheckDb()
+        with patch.object(check_db, 'create_db'), \
+                patch.object(check_db, 'create_tables'), \
+                patch.object(check_db, 'fill_tables'):
+            result = check_db.check_db()
+
+        assert result is True

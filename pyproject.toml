@@ -58,4 +58,7 @@ plugins = ["sqlalchemy.ext.mypy.plugin"]
 skips = ["B101"]
 
 [tool.pytest.ini_options]
-addopts = "--cov=. --cov-report=term-missing --cov-fail-under=70"
+addopts = "--cov=. --cov-report=term-missing --cov-fail-under=80"
+markers = [
+    "integration: tests that require a real PostgreSQL database",
+]

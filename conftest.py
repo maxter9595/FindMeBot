@@ -3,14 +3,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-os.environ['DB_NAME'] = 'test_db'
-os.environ['USER_NAME_DB'] = 'test_user'
-os.environ['USER_PASSWORD_DB'] = 'test_password'
-os.environ['DB_HOST'] = 'localhost'
-os.environ['DB_PORT'] = '5432'
-os.environ['VK_GROUP_TOKEN'] = 'vk_group_token'
-os.environ['VK_USER_TOKEN'] = 'vk_user_token'
-os.environ['API_LONG_POLL_VERSION'] = '5.199'
+os.environ.setdefault('DB_NAME', 'test_db')
+os.environ.setdefault('USER_NAME_DB', 'test_user')
+os.environ.setdefault('USER_PASSWORD_DB', 'test_password')
+os.environ.setdefault('DB_HOST', 'localhost')
+os.environ.setdefault('DB_PORT', '5432')
+os.environ.setdefault('VK_GROUP_TOKEN', 'vk_group_token')
+os.environ.setdefault('VK_USER_TOKEN', 'vk_user_token')
+os.environ.setdefault('API_LONG_POLL_VERSION', '5.199')
 
 
 @pytest.fixture

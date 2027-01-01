@@ -85,6 +85,7 @@ jobs:
 
       - name: Run tests
         env:
+          DB_NAME: test_findme_db
           TEST_DB_NAME: test_findme_db
           USER_NAME_DB: postgres
           USER_PASSWORD_DB: postgres

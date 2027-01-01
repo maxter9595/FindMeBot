@@ -226,3 +226,49 @@ class TestRepository:
         repository.save_criteria(user)
 
         mock_session.commit.assert_called()
+
+    @patch('infra.db.session.get_session_factory')
+    def test_get_exceptions_returns_cards(self, mock_factory, repository):
+        mock_session = MagicMock()
+        mock_factory.return_value.return_value = mock_session
+        item = MagicMock()
+        item.id = 7
+        item.first_name = "A"
+        item.last_name = "B"
+        item.age = 25
+        item.gender_id = 2
+        item.profile = "profile"
+        item.photo1 = "p1"
+        item.photo2 = ""
+        item.photo3 = ""
+        city = MagicMock()
+        city.id = 1
+        city.name = "Moscow"
+        mock_session.query.return_value.join.return_value.filter.return_value.all.return_value = [(item, city)]
+
+        result = repository.get_exceptions(123)
+
+        assert len(result) == 1
+        assert result[0].kind == Card.EXCEPTION
+
+    @patch('infra.db.session.get_session_factory')
+    def test_get_users_returns_dict(self, mock_factory, repository):
+        mock_session = MagicMock()
+        mock_factory.return_value.return_value = mock_session
+        user_obj = MagicMock()
+        user_obj.id = 123
+        user_obj.first_name = "A"
+        user_obj.last_name = "B"
+        user_obj.age = 25
+        user_obj.gender_id = 1
+        user_obj.about_me = "me"
+        city = MagicMock()
+        city.id = 1
+        city.name = "Moscow"
+        mock_session.query.return_value.join.return_value.all.return_value = [(user_obj, city)]
+
+        with patch.object(repository, 'open_criteria', return_value=Criteria()):
+            result = repository.get_users()
+
+        assert 123 in result
+        assert result[123].get_user_id() == 123
