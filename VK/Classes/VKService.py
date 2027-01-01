@@ -31,7 +31,6 @@ class VKService:
 
         response = requests.get(url, params={**params})
         if response.status_code == 200:
-            print(response.json())
             return response.json()['response'][0]
         else:
             return None
@@ -60,7 +59,6 @@ class VKService:
         response = requests.get(url, params={**criteria_dict})
         if response.status_code == 200:
             users_list = []
-            print (response.json())
             items = response.json().get('response').get('items')
             for item in items:
                 if not item.get('city'):
@@ -96,18 +94,21 @@ class VKService:
             try:
                 photo_items = result.value.get('response').get('items')
                 for item in photo_items:
-                    if not item.get('likes') is None:
-                        photo_dict_likes[item['sizes'][3]['url']] = item['likes']['user_likes']
-                    else:
-                        photo_dict_likes[item['sizes'][3]['url']] = 0
-
-                sorted(photo_dict_likes.items(), key=lambda x: x[1], reverse=True)
+                    sizes = item.get('sizes') or []
+                    if not sizes:
+                        continue
+                    url = sizes[-1].get('url')
+                    if not url:
+                        continue
+                    likes = (item.get('likes') or {}).get('user_likes')
+                    photo_dict_likes[url] = likes if likes is not None else 0
             except Exception as e:
                 print(f'Ошибка в получании данных из результата - {str(e)}')
         else:
             print(f'Ошибка в результате запроса - {result.error}')
 
-        photo_list = [k for k in photo_dict_likes.keys()]
+        sorted_items = sorted(photo_dict_likes.items(), key=lambda x: x[1], reverse=True)
+        photo_list = [url for url, _ in sorted_items]
 
         if len(photo_list) < 3:
             return photo_list

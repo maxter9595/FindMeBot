@@ -92,6 +92,7 @@ class Repository():
             session.add(new_user)
             session.commit()
 
+            # TODO(step5): replace manual len()+1 PK with autoincrement (racy under concurrency)
             all_criteria = session.query(Criteria). \
                 all()
             if not all_criteria:
@@ -356,7 +357,7 @@ class Repository():
             criteria = Criteria()
             for item, item2 in existing_criteria:
                 criteria.id = item.id
-                criteria.gender_id = 1 if item.gender_id == 2 else 1
+                criteria.gender_id = item.gender_id
                 criteria.status = item.status
                 criteria.age_from = item.age_from
                 criteria.age_to = item.age_to
@@ -403,6 +404,7 @@ class Repository():
             session.commit()
 
         else:
+            # TODO(step5): replace manual len()+1 PK with autoincrement (racy under concurrency)
             all_criteria = session.query(Criteria). \
                 all()
             if not all_criteria:

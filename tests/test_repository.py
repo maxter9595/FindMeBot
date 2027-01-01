@@ -106,3 +106,27 @@ class TestRepository:
         result = repository.get_user(999)
 
         assert result is None
+
+    @patch('Repository.repository.sessionmaker')
+    @patch('Repository.repository.create_engine')
+    def test_open_criteria_preserves_gender(self, mock_create_engine, mock_sessionmaker, repository):
+        """Bug: `1 if item.gender_id == 2 else 1` always forced gender to 1."""
+        mock_session = MagicMock()
+        mock_sessionmaker.return_value.return_value = mock_session
+
+        row = MagicMock()
+        row.id = 1
+        row.gender_id = 2
+        row.status = 2
+        row.age_from = 20
+        row.age_to = 30
+        row.has_photo = 1
+        city = MagicMock()
+        city.id = 1
+        city.name = 'Moscow'
+
+        mock_session.query.return_value.join.return_value.filter.return_value.all.return_value = [(row, city)]
+
+        result = repository.open_criteria(123)
+
+        assert result.gender_id == 2

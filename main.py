@@ -49,7 +49,7 @@ def handle_start(user_id):
             hello_message = ms.get_hello_message(user.get_user_id(), user.get_first_name())
             send_message(hello_message)
         else:
-            hello_message_error = ms.get_hello_mmessage_error(user.get_user_id())
+            hello_message_error = ms.get_hello_message_error(user.get_user_id())
             send_message(hello_message_error)
     else:
         message_id = handle_registration(users_list[event.user_id])
@@ -443,9 +443,6 @@ if __name__ == '__main__':
 
                             elif action == 'go_to_back':
                                 view_back_card(users_list[event.user_id])
-
-                            elif action == 'add_favorites':
-                                add_favorites(repository, users_list[event.user_id])
 
                             elif action == 'add_favorites':
                                 add_favorites(repository, users_list[event.user_id])

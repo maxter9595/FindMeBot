@@ -93,3 +93,43 @@ class TestVKService:
 
         with pytest.raises(ValueError):
             vk_service.determine_age(test_date)
+
+    def test_get_user_photo_sorts_desc_by_likes_and_tolerates_few_sizes(self, vk_service):
+        """Bug: `sizes[3]` IndexError + `sorted(...)` result was discarded."""
+        vk_service.users_photos = MagicMock(return_value=Result(True, {
+            'response': {'items': [
+                {'sizes': [{'url': 'small_A'}, {'url': 'url_A'}], 'likes': {'user_likes': 5}},
+                {'sizes': [{'url': 'url_B_only'}], 'likes': {'user_likes': 10}},
+            ]}
+        }, ""))
+
+        result = vk_service.get_user_photo(1, 'token')
+
+        assert result == ['url_B_only', 'url_A']
+
+    def test_get_users_info_does_not_print_response(self, capsys, vk_service):
+        """Bug: `print(response.json())` leaked PII to stdout."""
+        with patch('VK.Classes.VKService.requests.get') as mock_get:
+            mock_get.return_value = MagicMock(
+                status_code=200,
+                json=lambda: {'response': [{
+                    'first_name': 'Secret', 'last_name': 'User', 'sex': 1,
+                    'city': {'id': 1, 'title': 'Moscow'}, 'bdate': '01.01.1990'
+                }]}
+            )
+            vk_service.get_users_info('token', 123)
+
+        captured = capsys.readouterr()
+        assert 'Secret' not in captured.out
+
+    def test_users_search_does_not_print_response(self, capsys, vk_service, test_criteria):
+        """Bug: `print(response.json())` leaked PII to stdout."""
+        with patch('VK.Classes.VKService.requests.get') as mock_get:
+            mock_get.return_value = MagicMock(
+                status_code=200,
+                json=lambda: {'response': {'items': []}}
+            )
+            vk_service.users_search(test_criteria, 'token')
+
+        captured = capsys.readouterr()
+        assert captured.out == ''
