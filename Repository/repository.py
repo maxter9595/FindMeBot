@@ -1,52 +1,11 @@
-import os
 from typing import Optional
-
-from dotenv import load_dotenv
-from sqlalchemy import Engine, create_engine
-from sqlalchemy.orm import Session, sessionmaker
 
 from CheckDb.structure import Cities, Criteria as DbCriteria, Exceptions, Favorites, Users
 from core.entities import Card, Criteria, User
+from infra.db.session import session_scope
 
 
-class Repository():
-
-    def __init__(self):
-        self._engine = None
-
-    def get_engine(self) -> Engine:
-        """
-        Формирует движок Sqlalchemy
-
-        Выводной параметр:
-        - движок Sqlalchemy
-        """
-
-        load_dotenv()
-
-        dbname = os.getenv(key='DB_NAME')
-        user = os.getenv(key='USER_NAME_DB')
-        password = os.getenv(key='USER_PASSWORD_DB')
-        host = os.getenv(key='DB_HOST')
-        port = os.getenv(key='DB_PORT')
-
-        dns_link = f"postgresql://{user}:{password}@{host}:{port}/{dbname}"
-        if self._engine is None:
-            self._engine = create_engine(dns_link)
-        return self._engine
-
-    def start_session(self) -> Session:
-        """
-        Инициирует сессию
-
-        Выводной параметр:
-        - экземпляр класса Session
-        """
-
-        engine = self.get_engine()
-        Session = sessionmaker(bind=engine)
-        session = Session()
-        return session
+class Repository:
 
     def add_user(self, user: User) -> None:
         """
@@ -55,95 +14,86 @@ class Repository():
         Вводной параметр:
         - user: экземпляр класса User
         """
-
-        session = self.start_session()
-        user_query = session.query(Users). \
-            filter(Users.id == user.get_user_id()). \
-            first()
-
-        if user_query:
-            user_query.first_name = user.get_first_name()
-            user_query.last_name = user.get_last_name()
-            user_query.age = user.get_age()
-            user_query.gender_id = user.get_gender()
-            user_query.city_id = user.get_city()['id']
-            user_query.about_me = user.get_about_me()
-            session.commit()
-
-        else:
-            city_query = session.query(Cities). \
-                filter(Cities.name == user.get_city()['name']). \
+        with session_scope() as session:
+            user_query = session.query(Users). \
+                filter(Users.id == user.get_user_id()). \
                 first()
 
-            if not city_query:
-                new_city = Cities(
-                    id=user.get_city()['id'],
-                    name=user.get_city()['name']
+            if user_query:
+                user_query.first_name = user.get_first_name()
+                user_query.last_name = user.get_last_name()
+                user_query.age = user.get_age()
+                user_query.gender_id = user.get_gender()
+                user_query.city_id = user.get_city()['id']
+                user_query.about_me = user.get_about_me()
+
+            else:
+                city_query = session.query(Cities). \
+                    filter(Cities.name == user.get_city()['name']). \
+                    first()
+
+                if not city_query:
+                    new_city = Cities(
+                        id=user.get_city()['id'],
+                        name=user.get_city()['name']
+                    )
+                    session.add(new_city)
+
+                new_user = Users(
+                    id=user.get_user_id(),
+                    first_name=user.get_first_name(),
+                    last_name=user.get_last_name(),
+                    age=user.get_age(),
+                    gender_id=user.get_gender(),
+                    city_id=user.get_city()['id'],
+                    about_me=user.get_about_me()
                 )
-                session.add(new_city)
-                session.commit()
+                session.add(new_user)
 
-            new_user = Users(
-                id=user.get_user_id(),
-                first_name=user.get_first_name(),
-                last_name=user.get_last_name(),
-                age=user.get_age(),
-                gender_id=user.get_gender(),
-                city_id=user.get_city()['id'],
-                about_me=user.get_about_me()
-            )
-            session.add(new_user)
-            session.commit()
-
-            new_criteria = DbCriteria(
-                user_id=user.get_user_id(),
-                gender_id=user.get_gender(),
-                status=1,
-                age_from=user.get_age() - 5,
-                age_to=user.get_age() + 5,
-                city_id=user.get_city()['id'],
-                has_photo=1)
-            session.add(new_criteria)
-            session.commit()
-
-        session.close()
+                new_criteria = DbCriteria(
+                    user_id=user.get_user_id(),
+                    gender_id=user.get_gender(),
+                    status=1,
+                    age_from=user.get_age() - 5,
+                    age_to=user.get_age() + 5,
+                    city_id=user.get_city()['id'],
+                    has_photo=1)
+                session.add(new_criteria)
 
     def add_favorites(self, user: User) -> None:
         """
         Добавляет партнера пользователя в таблицу favorites
         Используем id таблицы для хранения VK ID пользователя
         """
-        session = self.start_session()
         card = user.get_card()
         photos = card.photos
 
         profile = 'https://vk.com/id' + str(card.id)
-        
-        existing_favorite = session.query(Favorites).\
-            filter_by(id=card.id, user_id=user.get_user_id()).\
-            first()
 
-        if not existing_favorite:
-            new_favorite = Favorites(
-                id=card.id,
-                user_id=user.get_user_id(),
-                first_name=card.first_name,
-                last_name=card.last_name,
-                age=card.age,
-                gender_id=card.gender,
-                profile=profile,
-                photo1=photos[0] if photos else '',
-                photo2=photos[1] if len(photos) > 1 else '',
-                photo3=photos[2] if len(photos) > 2 else '',
-                city_id=card.city_id
-            )
-            session.add(new_favorite)
-            session.commit()
+        with session_scope() as session:
+            existing_favorite = session.query(Favorites).\
+                filter_by(id=card.id, user_id=user.get_user_id()).\
+                first()
 
-        existing_exception = session.query(Exceptions).\
-            filter_by(id=card.id, user_id=user.get_user_id()).\
-            first()
-        session.close()
+            if not existing_favorite:
+                new_favorite = Favorites(
+                    id=card.id,
+                    user_id=user.get_user_id(),
+                    first_name=card.first_name,
+                    last_name=card.last_name,
+                    age=card.age,
+                    gender_id=card.gender,
+                    profile=profile,
+                    photo1=photos[0] if photos else '',
+                    photo2=photos[1] if len(photos) > 1 else '',
+                    photo3=photos[2] if len(photos) > 2 else '',
+                    city_id=card.city_id
+                )
+                session.add(new_favorite)
+
+            existing_exception = session.query(Exceptions).\
+                filter_by(id=card.id, user_id=user.get_user_id()).\
+                first()
 
         if existing_exception:
             self.delete_exceptions(user_id=user.get_user_id(), vk_id=card.id)
@@ -153,37 +103,35 @@ class Repository():
         Добавляет партнера пользователя в таблицу exceptions
         Используем id таблицы для хранения VK ID пользователя
         """
-        session = self.start_session()
         card = user.get_card()
         photos = card.photos
 
         profile = 'https://vk.com/id' + str(card.id)
-        
-        existing_exception = session.query(Exceptions).\
-            filter_by(id=card.id, user_id=user.get_user_id()).\
-            first()
 
-        if not existing_exception:
-            new_exception = Exceptions(
-                id=card.id,
-                user_id=user.get_user_id(),
-                first_name=card.first_name,
-                last_name=card.last_name,
-                age=card.age,
-                gender_id=card.gender,
-                profile=profile,
-                photo1=photos[0] if photos else '',
-                photo2=photos[1] if len(photos) > 1 else '',
-                photo3=photos[2] if len(photos) > 2 else '',
-                city_id=card.city_id
-            )
-            session.add(new_exception)
-            session.commit()
+        with session_scope() as session:
+            existing_exception = session.query(Exceptions).\
+                filter_by(id=card.id, user_id=user.get_user_id()).\
+                first()
 
-        existing_favorite = session.query(Favorites). \
-            filter_by(id=card.id, user_id=user.get_user_id()). \
-            first()
-        session.close()
+            if not existing_exception:
+                new_exception = Exceptions(
+                    id=card.id,
+                    user_id=user.get_user_id(),
+                    first_name=card.first_name,
+                    last_name=card.last_name,
+                    age=card.age,
+                    gender_id=card.gender,
+                    profile=profile,
+                    photo1=photos[0] if photos else '',
+                    photo2=photos[1] if len(photos) > 1 else '',
+                    photo3=photos[2] if len(photos) > 2 else '',
+                    city_id=card.city_id
+                )
+                session.add(new_exception)
+
+            existing_favorite = session.query(Favorites). \
+                filter_by(id=card.id, user_id=user.get_user_id()). \
+                first()
 
         if existing_favorite:
             self.delete_favorites(user_id=user.get_user_id(), vk_id=card.id)
@@ -192,47 +140,38 @@ class Repository():
         """
         Удаляет партнера пользователя из таблицы favorites по VK ID
         """
-        session = self.start_session()
-        existing_favorite = session.query(Favorites). \
-            filter_by(id=vk_id, user_id=user_id). \
-            first()
+        with session_scope() as session:
+            existing_favorite = session.query(Favorites). \
+                filter_by(id=vk_id, user_id=user_id). \
+                first()
 
-        if existing_favorite:
-            session.delete(existing_favorite)
-            session.commit()
-        session.close()
+            if existing_favorite:
+                session.delete(existing_favorite)
 
     def delete_exceptions(self, user_id: int, vk_id: int) -> None:
         """
         Удаляет партнера пользователя из таблицы exceptions по VK ID
         """
-        session = self.start_session()
-        existing_exception = session.query(Exceptions). \
-            filter_by(id=vk_id, user_id=user_id). \
-            first()
+        with session_scope() as session:
+            existing_exception = session.query(Exceptions). \
+                filter_by(id=vk_id, user_id=user_id). \
+                first()
 
-        if existing_exception:
-            session.delete(existing_exception)
-            session.commit()
-        session.close()
-    
+            if existing_exception:
+                session.delete(existing_exception)
+
     def get_favorites(self, user_id: int) -> Optional[list]:
         """
         Выводит список избранных партнеров по ID пользователя
 
         Вводной параметр:
         - user_id: VK ID пользователя приложения
-
-        Вводные параметры:
-        - list: список словарей с данными избранных партнеров
         """
-
-        session = self.start_session()
-        existing_favorites = session.query(Favorites, Cities).\
-            join(Cities, Cities.id == Favorites.city_id).\
-            filter(Favorites.user_id == user_id).\
-            all()
-        session.close()
+        with session_scope() as session:
+            existing_favorites = session.query(Favorites, Cities).\
+                join(Cities, Cities.id == Favorites.city_id).\
+                filter(Favorites.user_id == user_id).\
+                all()
 
         card_list = []
         if existing_favorites:
@@ -260,17 +199,12 @@ class Repository():
 
         Вводной параметр:
         - user_id: VK ID пользователя приложения
-
-        Вводные параметры:
-        - list: список словарей с данными партнеров из черного списка
         """
-
-        session = self.start_session()
-        existing_exceptions = session.query(Exceptions, Cities).\
-            join(Cities, Cities.id == Exceptions.city_id).\
-            filter(Exceptions.user_id == user_id).\
-            all()
-        session.close()
+        with session_scope() as session:
+            existing_exceptions = session.query(Exceptions, Cities).\
+                join(Cities, Cities.id == Exceptions.city_id).\
+                filter(Exceptions.user_id == user_id).\
+                all()
 
         card_list = []
         if existing_exceptions:
@@ -299,17 +233,12 @@ class Repository():
 
         Вводимый параметр:
         - user_id: VK ID пользователя приложения
-
-        Выводимый параметр:
-        - User: наполненный экземпляр класса User
         """
-
-        session = self.start_session()
-        existing_user = session.query(Users, Cities).\
-            join(Cities, Cities.id == Users.city_id).\
-            filter(Users.id == user_id).\
-            all()
-        session.close()
+        with session_scope() as session:
+            existing_user = session.query(Users, Cities).\
+                join(Cities, Cities.id == Users.city_id).\
+                filter(Users.id == user_id).\
+                all()
 
         if existing_user:
             user = User(user_id)
@@ -333,19 +262,14 @@ class Repository():
         Выводит критерии пользователя приложения,
         содержащуюся в экземпляре класса Criteria
 
-       Вводимый параметр:
+        Вводимый параметр:
         - user_id: VK ID пользователя приложения
-
-        Выводимый параметр:
-        - Criteria: наполненный экземпляр класса Criteria
         """
-
-        session = self.start_session()
-        existing_criteria = session.query(DbCriteria, Cities). \
-            join(Cities, Cities.id == DbCriteria.city_id). \
-            filter(DbCriteria.user_id == user_id). \
-            all()
-        session.close()
+        with session_scope() as session:
+            existing_criteria = session.query(DbCriteria, Cities). \
+                join(Cities, Cities.id == DbCriteria.city_id). \
+                filter(DbCriteria.user_id == user_id). \
+                all()
 
         if existing_criteria:
             criteria = Criteria()
@@ -369,62 +293,56 @@ class Repository():
         Вводной параметр:
         - экземпляр класса User
         """
-
         criteria = user.get_criteria()
-        session = self.start_session()
-        existing_city = session.query(Cities).\
-            filter_by(name=criteria.city['name']).\
-            first()
 
-        if not existing_city:
-            new_city = Cities(
-                id=criteria.city['id'],
-                name=criteria.city['name']
-            )
-            session.add(new_city)
-            session.commit()
+        with session_scope() as session:
+            existing_city = session.query(Cities).\
+                filter_by(name=criteria.city['name']).\
+                first()
 
-        criteria_data = session.query(DbCriteria).\
-            filter_by(id=criteria.id, user_id=user.get_user_id()).\
-            first()
+            if not existing_city:
+                new_city = Cities(
+                    id=criteria.city['id'],
+                    name=criteria.city['name']
+                )
+                session.add(new_city)
 
-        if criteria_data:
-            criteria_data.gender_id = criteria.gender_id
-            criteria_data.status = criteria.status
-            criteria_data.age_from = criteria.age_from
-            criteria_data.age_to = criteria.age_to
-            criteria_data.city_id = criteria.city['id']
-            criteria_data.has_photo = criteria.has_photo
-            session.commit()
+            criteria_data = session.query(DbCriteria).\
+                filter_by(id=criteria.id, user_id=user.get_user_id()).\
+                first()
 
-        else:
-            new_criteria = DbCriteria(
-                user_id=user.get_user_id(),
-                gender_id=criteria.gender_id,
-                status=criteria.status,
-                age_from=criteria.age_from,
-                age_to=criteria.age_to,
-                city_id=criteria.city['id'],
-                has_photo=criteria.has_photo
-            )
-            session.add(new_criteria)
-            session.commit()
+            if criteria_data:
+                criteria_data.gender_id = criteria.gender_id
+                criteria_data.status = criteria.status
+                criteria_data.age_from = criteria.age_from
+                criteria_data.age_to = criteria.age_to
+                criteria_data.city_id = criteria.city['id']
+                criteria_data.has_photo = criteria.has_photo
 
-        session.close()
+            else:
+                new_criteria = DbCriteria(
+                    user_id=user.get_user_id(),
+                    gender_id=criteria.gender_id,
+                    status=criteria.status,
+                    age_from=criteria.age_from,
+                    age_to=criteria.age_to,
+                    city_id=criteria.city['id'],
+                    has_photo=criteria.has_photo
+                )
+                session.add(new_criteria)
 
     def get_users(self) -> dict:
         """
         Получает всех пользователей из БД
         Возвращает словарь {user_id: User}
         """
-        session = self.start_session()
         users_dict = {}
-        
-        try:
+
+        with session_scope() as session:
             existing_users = session.query(Users, Cities).\
                 join(Cities, Cities.id == Users.city_id).\
                 all()
-                
+
             for user_obj, city_obj in existing_users:
                 user = User(user_obj.id)
                 user.set_first_name(user_obj.first_name)
@@ -433,13 +351,10 @@ class Repository():
                 user.set_gender(user_obj.gender_id)
                 user.set_about_me(user_obj.about_me)
                 user.set_city({'id': city_obj.id, 'title': city_obj.name})
-                
+
                 criteria = self.open_criteria(user_obj.id)
                 user.set_criteria(criteria)
-                
+
                 users_dict[user_obj.id] = user
-                
-        finally:
-            session.close()
-            
+
         return users_dict

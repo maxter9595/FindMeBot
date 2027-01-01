@@ -23,11 +23,10 @@ class TestRepository:
         user.set_about_me("Test about me")
         return user
 
-    @patch('Repository.repository.sessionmaker')
-    @patch('Repository.repository.create_engine')
-    def test_add_user_new_user_new_city(self, mock_create_engine, mock_sessionmaker, repository, test_user):
+    @patch('infra.db.session.get_session_factory')
+    def test_add_user_new_user_new_city(self, mock_factory, repository, test_user):
         mock_session = MagicMock()
-        mock_sessionmaker.return_value.return_value = mock_session
+        mock_factory.return_value.return_value = mock_session
         
         user_query_mock = MagicMock()
         city_query_mock = MagicMock()
@@ -48,11 +47,10 @@ class TestRepository:
         assert mock_session.add.call_count == 3
         mock_session.commit.assert_called()
 
-    @patch('Repository.repository.sessionmaker')
-    @patch('Repository.repository.create_engine')
-    def test_add_user_existing_user(self, mock_create_engine, mock_sessionmaker, repository, test_user):
+    @patch('infra.db.session.get_session_factory')
+    def test_add_user_existing_user(self, mock_factory, repository, test_user):
         mock_session = MagicMock()
-        mock_sessionmaker.return_value.return_value = mock_session
+        mock_factory.return_value.return_value = mock_session
         
         existing_user = MagicMock()
         mock_session.query.return_value.filter.return_value.first.return_value = existing_user
@@ -62,11 +60,10 @@ class TestRepository:
         mock_session.add.assert_not_called()
         mock_session.commit.assert_called()
 
-    @patch('Repository.repository.sessionmaker')
-    @patch('Repository.repository.create_engine')
-    def test_get_user_exists(self, mock_create_engine, mock_sessionmaker, repository):
+    @patch('infra.db.session.get_session_factory')
+    def test_get_user_exists(self, mock_factory, repository):
         mock_session = MagicMock()
-        mock_sessionmaker.return_value.return_value = mock_session
+        mock_factory.return_value.return_value = mock_session
         
         mock_user = MagicMock()
         mock_city = MagicMock()
@@ -93,23 +90,21 @@ class TestRepository:
             assert result.get_user_id() == 123
             assert result.get_first_name() == "Test"
 
-    @patch('Repository.repository.sessionmaker')
-    @patch('Repository.repository.create_engine')
-    def test_get_user_not_exists(self, mock_create_engine, mock_sessionmaker, repository):
+    @patch('infra.db.session.get_session_factory')
+    def test_get_user_not_exists(self, mock_factory, repository):
         mock_session = MagicMock()
-        mock_sessionmaker.return_value.return_value = mock_session
+        mock_factory.return_value.return_value = mock_session
         mock_session.query.return_value.join.return_value.filter.return_value.all.return_value = []
 
         result = repository.get_user(999)
 
         assert result is None
 
-    @patch('Repository.repository.sessionmaker')
-    @patch('Repository.repository.create_engine')
-    def test_open_criteria_preserves_gender(self, mock_create_engine, mock_sessionmaker, repository):
+    @patch('infra.db.session.get_session_factory')
+    def test_open_criteria_preserves_gender(self, mock_factory, repository):
         """Bug: `1 if item.gender_id == 2 else 1` always forced gender to 1."""
         mock_session = MagicMock()
-        mock_sessionmaker.return_value.return_value = mock_session
+        mock_factory.return_value.return_value = mock_session
 
         row = MagicMock()
         row.id = 1
@@ -128,12 +123,11 @@ class TestRepository:
 
         assert result.gender_id == 2
 
-    @patch('Repository.repository.sessionmaker')
-    @patch('Repository.repository.create_engine')
-    def test_add_user_uses_autoincrement_for_criteria_id(self, mock_create_engine, mock_sessionmaker, repository, test_user):
+    @patch('infra.db.session.get_session_factory')
+    def test_add_user_uses_autoincrement_for_criteria_id(self, mock_factory, repository, test_user):
         """Bug: manual len()+1 PK raced under concurrency; criteria.id must be auto-generated."""
         mock_session = MagicMock()
-        mock_sessionmaker.return_value.return_value = mock_session
+        mock_factory.return_value.return_value = mock_session
 
         user_query_mock = MagicMock()
         city_query_mock = MagicMock()
