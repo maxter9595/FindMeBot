@@ -2,6 +2,79 @@
 
 <img src="./Demo/1-Intro/1.gif" width="100%">
 
+## Архитектура
+
+Слоистая архитектура: точка входа и роутинг (`app/`), доменные сущности без I/O (`core/`), внешний VK-сервис (`services/vk/`), доступ к БД (`infra/db/`) и миграции (`migrations/`).
+
+```mermaid
+flowchart TD
+    VK[VK LongPoll API] -->|событие| APP[app/bot.py (VKBot)]
+    APP --> CORE[core/entities.py (User, Criteria, Card)]
+    APP --> VKAPI[services/vk/ (VKService)]
+    APP --> REPO[infra/db/repository.py]
+    REPO --> DB[(PostgreSQL)]
+    VKAPI --> VK
+    MIG[migrations/ (Alembic)] --> DB
+    APP -->|messages.send| VK
+```
+
+Основной флоу обработки сообщения:
+
+```mermaid
+sequenceDiagram
+    participant VK as VK API
+    participant BOT as app/bot.py (VKBot)
+    participant CORE as core/entities
+    participant VKAPI as services/vk (VKService)
+    participant DB as infra/db (Repository + PostgreSQL)
+
+    VK->>BOT: LongPoll event (message)
+    BOT->>CORE: User / Criteria / Card
+    BOT->>VKAPI: users.search / users.get / photos.get
+    VKAPI-->>BOT: результат
+    BOT->>DB: add_user / save_criteria / add_favorites
+    DB-->>BOT: данные
+    BOT->>VK: messages.send (ответ)
+```
+
+### Слои
+
+- **`app/`** — точка входа (`main.py` — composition root), конфигурация (`config.py`), роутинг и диалоговая логика (`bot.py`, класс `VKBot`).
+- **`core/`** — доменные сущности (`entities.py`: `User`, `Criteria`, `Card`) без I/O.
+- **`services/vk/`** — интеграция с VK API (`vk_service.py` — timeout/retry/rate-limit), тексты и клавиатуры (`texts.py`), `result.py`.
+- **`infra/db/`** — модели (`models.py`), `session_scope` и engine (`session.py`), `repository.py`, bootstrap (`check_db.py`).
+- **`infra/logging.py`** — структурированное JSON-логирование с `correlation_id`.
+- **`migrations/`** — миграции Alembic.
+
+## Структура проекта
+
+```text
+FindMeBot/
+├── app/                  # точка входа, конфиг, VKBot (роутинг)
+│   ├── main.py           # composition root
+│   ├── config.py         # Settings, build_database_url
+│   └── bot.py            # VKBot (event loop + диалоги)
+├── core/
+│   └── entities.py       # User, Criteria, Card
+├── services/
+│   └── vk/
+│       ├── vk_service.py # VK API (timeout/retry/rate-limit)
+│       ├── texts.py      # сообщения и клавиатуры
+│       └── result.py     # Result
+├── infra/
+│   ├── db/
+│   │   ├── models.py     # SQLAlchemy-модели (Base)
+│   │   ├── session.py    # session_scope + engine
+│   │   ├── repository.py # Repository (CRUD)
+│   │   └── check_db.py   # bootstrap (сидирование)
+│   └── logging.py        # JSON-логирование + correlation_id
+├── migrations/           # Alembic
+├── tests/
+├── main.py               # entry-point shim
+├── pyproject.toml        # Poetry + mypy/ruff/pytest/bandit
+└── docker-compose.yml
+```
+
 ## 1. Лимиты внешних API и прочие ограничения
 
 - **Жёсткие лимиты VK API**: сервис работает в рамках установленных ВКонтакте ограничений - количество запросов в секунду и общее суточное количество запросов строго лимитированы. Кроме того, доступность данных (таких как дата рождения, город, фотографии) напрямую зависит от настроек приватности каждого пользователя ВК, поэтому часть информации может быть недоступна
