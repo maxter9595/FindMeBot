@@ -7,6 +7,7 @@ from dateutil.relativedelta import relativedelta
 
 from core.entities import Card, Criteria
 from infra.logging import get_logger
+from infra.metrics import vk_request_duration_seconds, vk_requests_total
 from services.vk.result import Result
 
 logger = get_logger(__name__)
@@ -22,15 +23,20 @@ def _vk_get(url: str, params: dict) -> requests.Response:
     method = url.rsplit('/', 1)[-1]
     logger.info("vk_request", extra={"method": method})
     for attempt in range(VK_MAX_RETRIES + 1):
+        start = time.time()
         response = requests.get(url, params=params, timeout=VK_TIMEOUT)
+        vk_request_duration_seconds.labels(method=method).observe(time.time() - start)
         if response.status_code == 200 and attempt < VK_MAX_RETRIES:
             try:
                 error = response.json().get('error')
             except (ValueError, AttributeError):
                 error = None
             if error and error.get('error_code') == VK_RATE_LIMIT_CODE:
+                vk_requests_total.labels(method=method, status="retry").inc()
                 time.sleep(VK_RETRY_DELAY * (attempt + 1))
                 continue
+        status = "ok" if response.status_code == 200 else "error"
+        vk_requests_total.labels(method=method, status=status).inc()
         return response
     return response
 

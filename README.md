@@ -75,6 +75,24 @@ FindMeBot/
 └── docker-compose.yml
 ```
 
+## Observability (Prometheus + Grafana)
+
+Бот экспонирует метрики Prometheus на `:8001/metrics` (HTTP-сервер запускается в фоновом потоке при старте).
+
+### Метрики
+
+- `bot_events_total{handler}` — обработанные события бота.
+- `vk_requests_total{method,status}` — запросы к VK API (`ok` / `error` / `retry`).
+- `vk_request_duration_seconds{method}` — длительность запросов к VK API.
+- `active_users` — пользователи в памяти.
+
+### Стек мониторинга (docker-compose)
+
+- **Prometheus**: `http://localhost:9090` — скрейпит `app:8001`.
+- **Grafana**: `http://localhost:3000` (логин `admin` / `admin`), дашборд «FindMeBot».
+
+Поднимается через `docker compose up -d prometheus grafana`.
+
 ## 1. Лимиты внешних API и прочие ограничения
 
 - **Жёсткие лимиты VK API**: сервис работает в рамках установленных ВКонтакте ограничений - количество запросов в секунду и общее суточное количество запросов строго лимитированы. Кроме того, доступность данных (таких как дата рождения, город, фотографии) напрямую зависит от настроек приватности каждого пользователя ВК, поэтому часть информации может быть недоступна

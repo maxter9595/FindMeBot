@@ -14,6 +14,7 @@ from app.config import Settings
 from core.entities import Card, User
 from infra.db.repository import Repository
 from infra.logging import get_logger, set_correlation_id
+from infra.metrics import active_users, bot_events_total
 from services.vk.vk_service import VKService
 
 logger = get_logger(__name__)
@@ -31,6 +32,7 @@ class VKBot:
         self.upload = VkUpload(self.vk_session)
         self.vk_srv = VKService()
         self.users_list = repository.get_users()
+        active_users.set(len(self.users_list))
 
     # --- messaging ---------------------------------------------------------
 
@@ -342,6 +344,7 @@ class VKBot:
 
     def _handle_event(self, event: Any) -> None:
         set_correlation_id(f"{event.user_id}:{getattr(event, 'message_id', '')}")
+        bot_events_total.labels(handler="message").inc()
         try:
             if event.type == VkEventType.MESSAGE_NEW and event.to_me and event.text:
                 text = event.text.lower()

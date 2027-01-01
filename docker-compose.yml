@@ -62,6 +62,8 @@ services:
       VK_GROUP_TOKEN: ${VK_GROUP_TOKEN}
       VK_USER_TOKEN: ${VK_USER_TOKEN}
       API_LONG_POLL_VERSION: ${API_LONG_POLL_VERSION:-5.131}
+    ports:
+      - "8001:8001"
     healthcheck:
       test: ["CMD-SHELL", "pgrep -f 'python main.py' > /dev/null || exit 1"]
       interval: 30s
@@ -87,6 +89,30 @@ services:
     command: ["python", "-m", "pytest", "tests/", "-v"]
     volumes:
       - .:/app
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: findme_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: findme_grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
 
 volumes:
   postgres_data:
