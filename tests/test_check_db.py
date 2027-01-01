@@ -10,11 +10,11 @@ class TestCheckDb:
     def check_db(self):
         return CheckDb()
 
-    @patch('infra.db.check_db.create_engine')
+    @patch('infra.db.check_db.get_engine')
     @patch('infra.db.check_db.database_exists')
-    def test_exists_db_true(self, mock_database_exists, mock_create_engine, check_db):
+    def test_exists_db_true(self, mock_database_exists, mock_get_engine, check_db):
         mock_engine = MagicMock()
-        mock_create_engine.return_value = mock_engine
+        mock_get_engine.return_value = mock_engine
         mock_database_exists.return_value = True
 
         result = check_db.exists_db()
@@ -22,23 +22,23 @@ class TestCheckDb:
         assert result is True
         mock_database_exists.assert_called_once_with(mock_engine.url)
 
-    @patch('infra.db.check_db.create_engine')
+    @patch('infra.db.check_db.get_engine')
     @patch('infra.db.check_db.database_exists')
-    def test_exists_db_false(self, mock_database_exists, mock_create_engine, check_db):
+    def test_exists_db_false(self, mock_database_exists, mock_get_engine, check_db):
         mock_engine = MagicMock()
-        mock_create_engine.return_value = mock_engine
+        mock_get_engine.return_value = mock_engine
         mock_database_exists.return_value = False
 
         result = check_db.exists_db()
 
         assert result is False
 
-    @patch('infra.db.check_db.create_engine')
+    @patch('infra.db.check_db.get_engine')
     @patch('infra.db.check_db.database_exists')
     @patch('infra.db.check_db.create_database')
-    def test_create_db_when_not_exists(self, mock_create_database, mock_database_exists, mock_create_engine, check_db):
+    def test_create_db_when_not_exists(self, mock_create_database, mock_database_exists, mock_get_engine, check_db):
         mock_engine = MagicMock()
-        mock_create_engine.return_value = mock_engine
+        mock_get_engine.return_value = mock_engine
         mock_database_exists.return_value = False
 
         check_db.create_db()
@@ -46,12 +46,12 @@ class TestCheckDb:
         mock_create_database.assert_called_once_with(mock_engine.url)
         assert check_db.error is None
 
-    @patch('infra.db.check_db.create_engine')
+    @patch('infra.db.check_db.get_engine')
     @patch('infra.db.check_db.database_exists')
     @patch('infra.db.check_db.create_database')
-    def test_create_db_when_exists(self, mock_create_database, mock_database_exists, mock_create_engine, check_db):
+    def test_create_db_when_exists(self, mock_create_database, mock_database_exists, mock_get_engine, check_db):
         mock_engine = MagicMock()
-        mock_create_engine.return_value = mock_engine
+        mock_get_engine.return_value = mock_engine
         mock_database_exists.return_value = True
 
         check_db.create_db()
@@ -60,10 +60,10 @@ class TestCheckDb:
         assert check_db.error is None
 
     @patch('infra.db.check_db.sq.inspect')
-    @patch('infra.db.check_db.create_engine')
-    def test_exists_tables(self, mock_create_engine, mock_inspect):
+    @patch('infra.db.check_db.get_engine')
+    def test_exists_tables(self, mock_get_engine, mock_inspect):
         mock_engine = MagicMock()
-        mock_create_engine.return_value = mock_engine
+        mock_get_engine.return_value = mock_engine
 
         mock_inspector = MagicMock()
         mock_inspector.has_table.return_value = True

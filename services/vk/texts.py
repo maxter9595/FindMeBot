@@ -1,6 +1,3 @@
-from io import BytesIO
-
-import requests
 from vk_api.keyboard import VkKeyboard, VkKeyboardColor
 from vk_api.utils import get_random_id
 
@@ -204,29 +201,6 @@ def get_message_view(attachment, card, user: User):
 
     return message
 
-
-def upload_photo(upload, url):
-    try:
-        img = requests.get(url, timeout=10).content
-        f = BytesIO(img)
-
-        response = upload.photo_messages(f)[0]
-
-        owner_id = response['owner_id']
-        photo_id = response['id']
-        access_key = response['access_key']
-
-        return {'owner_id': owner_id, 'photo_id': photo_id, 'access_key': access_key}
-    
-    except requests.exceptions.Timeout:
-        print(f"Timeout error when loading photo: {url}")
-        return {}
-    except requests.exceptions.RequestException as e:
-        print(f"Error loading photo {url}: {e}")
-        return {}
-    except Exception as e:
-        print(f"Unexpected error in upload_photo: {e}")
-        return {}
 
 def get_message_error_search(user_id):
     text_message = 'По заданным параметрам\nничего найти не удалось'
