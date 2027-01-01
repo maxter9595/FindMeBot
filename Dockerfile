@@ -1,10 +1,5 @@
-# --- Builder stage: install dependencies (requires build toolchain) ---
+# --- Builder stage: install dependencies (psycopg2-binary needs no build toolchain) ---
 FROM python:3.10-slim AS builder
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir poetry
 
