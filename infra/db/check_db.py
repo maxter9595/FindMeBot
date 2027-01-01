@@ -1,4 +1,3 @@
-import logging
 from typing import Optional
 
 import sqlalchemy as sq
@@ -6,8 +5,9 @@ from sqlalchemy_utils import create_database, database_exists
 
 from infra.db.models import Genders, Status, form_tables
 from infra.db.session import get_engine, session_scope
+from infra.logging import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class CheckDb():

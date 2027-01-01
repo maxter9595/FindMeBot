@@ -1,4 +1,3 @@
-import logging
 import time
 from datetime import datetime
 from typing import Optional
@@ -7,9 +6,10 @@ import requests
 from dateutil.relativedelta import relativedelta
 
 from core.entities import Card, Criteria
+from infra.logging import get_logger
 from services.vk.result import Result
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 VK_TIMEOUT = 10
 VK_RATE_LIMIT_CODE = 6
@@ -19,6 +19,8 @@ VK_RETRY_DELAY = 0.5
 
 def _vk_get(url: str, params: dict) -> requests.Response:
     """Perform a GET with a timeout and retry on VK rate-limit (error code 6)."""
+    method = url.rsplit('/', 1)[-1]
+    logger.info("vk_request", extra={"method": method})
     for attempt in range(VK_MAX_RETRIES + 1):
         response = requests.get(url, params=params, timeout=VK_TIMEOUT)
         if response.status_code == 200 and attempt < VK_MAX_RETRIES:

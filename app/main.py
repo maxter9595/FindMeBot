@@ -1,17 +1,16 @@
 """Application entry point (composition root)."""
-import logging
-
 from infra.db.check_db import CheckDb
 from infra.db.repository import Repository
+from infra.logging import get_logger, setup_logging
 
 from app.bot import VKBot
 from app.config import Settings
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO)
+    setup_logging()
     settings = Settings.from_env()
     check_db = CheckDb()
     repository = Repository()

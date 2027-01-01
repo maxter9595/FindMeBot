@@ -1,6 +1,5 @@
 """VK bot: event loop and dialog logic, with state held in a single class."""
 import json
-import logging
 from io import BytesIO
 from typing import Any, Optional
 
@@ -14,9 +13,10 @@ import services.vk.texts as ms
 from app.config import Settings
 from core.entities import Card, User
 from infra.db.repository import Repository
+from infra.logging import get_logger, set_correlation_id
 from services.vk.vk_service import VKService
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class VKBot:
@@ -341,6 +341,7 @@ class VKBot:
             self._handle_event(event)
 
     def _handle_event(self, event: Any) -> None:
+        set_correlation_id(f"{event.user_id}:{getattr(event, 'message_id', '')}")
         try:
             if event.type == VkEventType.MESSAGE_NEW and event.to_me and event.text:
                 text = event.text.lower()
