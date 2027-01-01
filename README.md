@@ -210,7 +210,3 @@ GitHub Actions (`.github/workflows/ci.yml`): линт (ruff), типизация
 - **`psycopg2-binary`** — осознанный выбор для pet-проекта (быстрее сборка).
 - **`.git` ~218 MB** — в истории остались старые гифки `Demo/` (история не переписана,
   `filter-repo` не выполнялся).
-
-## License
-
-[MIT](LICENSE.txt) © Maxim Terletskii
