@@ -1,7 +1,7 @@
 # FindMeBot — чат-бот VK для поиска «второй половинки»
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
-[![CI](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml/badge.svg)](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml)
+[![CI](https://github.com/maxter9595/find-me-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/maxter9595/find-me-bot/actions/workflows/ci.yml)
 
 FindMeBot — чат-бот ВКонтакте для знакомств. Пользователь заполняет анкету
 и критерии поиска, бот подбирает кандидатов через VK API, показывает карточки профилей
@@ -69,7 +69,7 @@ sequenceDiagram
 ## Структура проекта
 
 ```text
-FindMeBot/
+find-me-bot/
 ├── app/                  # точка входа, конфиг, VKBot (роутинг)
 │   ├── main.py           # composition root
 │   ├── config.py         # Settings, build_database_url

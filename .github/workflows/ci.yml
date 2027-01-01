@@ -122,7 +122,7 @@ jobs:
         run: |
           ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
             set -e
-            cd ~/FindMeBot || exit
+            cd ~/find-me-bot || exit
 
             git fetch origin
             git reset --hard origin/main
