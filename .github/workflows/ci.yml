@@ -48,6 +48,20 @@ jobs:
         run: |
           poetry run mypy app core services infra
 
+      - name: Security scan (bandit)
+        run: |
+          poetry run bandit -c pyproject.toml -r app core services infra -q
+
+      - name: Audit dependencies (pip-audit)
+        # Non-blocking: known CVEs are in transitive dev deps (filelock, pytest)
+        continue-on-error: true
+        run: |
+          poetry run pip-audit
+
+      - name: Build Docker image
+        run: |
+          docker build -t findmebot:ci .
+
       - name: Create .env file for testing
         run: |
           echo "DB_NAME=test_findme_db" > .env
