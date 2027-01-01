@@ -1,0 +1,1 @@
+"""FindMeBot application package."""

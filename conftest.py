@@ -1,7 +1,7 @@
 import os
 import sys
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -19,14 +19,21 @@ os.environ['API_LONG_POLL_VERSION'] = '5.199'
 
 
 @pytest.fixture
-def main_module():
-    """
-    Import main.py with VkLongPoll mocked.
+def bot():
+    """A VKBot with an in-memory mock repository (no network, no DB)."""
+    from app.bot import VKBot
+    from app.config import Settings
 
-    `main.py` creates `VkLongPoll(vk_session)` at module level, which performs a
-    real network call (`messages.getLongPollServer`) at import time. Mocking the
-    class lets tests import the entry point without any network access.
-    """
-    with patch('vk_api.longpoll.VkLongPoll'):
-        import main
-        return main
+    settings = Settings(
+        vk_group_token='vk_group_token',
+        vk_user_token='vk_user_token',
+        api_long_poll_version='5.199',
+        db_name='test_db',
+        db_user='test_user',
+        db_password='test_password',
+        db_host='localhost',
+        db_port=5432,
+    )
+    repository = MagicMock()
+    repository.get_users.return_value = {}
+    return VKBot(settings, repository)

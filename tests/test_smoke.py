@@ -36,7 +36,16 @@ def test_service_repository_checkdb_importable():
     assert hasattr(CheckDb, 'check_db')
 
 
-def test_app_entry_point_imports(main_module):
-    """The entry point must import cleanly (with VK long-poll mocked)."""
-    assert main_module.vk_session is not None
-    assert main_module.longpoll is not None
+def test_app_package_imports_without_network():
+    import app.bot
+    import app.config
+    import app.main
+
+    assert hasattr(app.bot, 'VKBot')
+    assert hasattr(app.config, 'Settings')
+
+
+def test_bot_instantiates_without_network(bot):
+    assert bot.vk_session is not None
+    assert bot.vk_srv is not None
+    assert bot.users_list == {}
