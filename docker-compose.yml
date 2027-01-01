@@ -19,7 +19,7 @@ services:
       retries: 5
 
   pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:8.12
     container_name: findme_pgadmin
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@findme.com}
@@ -47,10 +47,12 @@ services:
       VK_GROUP_TOKEN: ${VK_GROUP_TOKEN}
       VK_USER_TOKEN: ${VK_USER_TOKEN}
       API_LONG_POLL_VERSION: ${API_LONG_POLL_VERSION:-5.131}
-    ports:
-      - "8000:8000"
-    volumes:
-      - .:/app
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'python main.py' > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped
     stdin_open: true
     tty: true
