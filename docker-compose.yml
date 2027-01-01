@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   db:
     image: postgres:13
@@ -32,12 +30,29 @@ services:
       - pgadmin_data:/var/lib/pgadmin
     restart: unless-stopped
 
+  migrate:
+    build: .
+    container_name: findme_migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_NAME: ${DB_NAME:-findme_db}
+      USER_NAME_DB: ${USER_NAME_DB:-postgres}
+      USER_PASSWORD_DB: ${USER_PASSWORD_DB:-postgres}
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
   app:
     build: .
     container_name: findme_app
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DB_NAME: ${DB_NAME:-findme_db}
       USER_NAME_DB: ${USER_NAME_DB:-postgres}

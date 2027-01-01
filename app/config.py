@@ -36,3 +36,12 @@ class Settings:
             db_host=os.getenv("DB_HOST", "localhost"),
             db_port=_parse_port(os.getenv("DB_PORT")),
         )
+
+
+def build_database_url() -> str:
+    """Build the SQLAlchemy database URL from environment variables."""
+    settings = Settings.from_env()
+    return (
+        f"postgresql://{settings.db_user}:{settings.db_password}"
+        f"@{settings.db_host}:{settings.db_port}/{settings.db_name}"
+    )

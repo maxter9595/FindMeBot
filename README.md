@@ -244,6 +244,27 @@ Password: postgres
 
 <img src="./Demo/4-Local-Setup/6.gif" width="100%">
 
+### 4.7. Миграции базы данных (Alembic)
+
+Схема БД управляется через [Alembic](https://alembic.sqlalchemy.org/). В проде `create_all` не используется — схему создаёт миграция.
+
+**Применение в Docker:** сервис `migrate` в `docker-compose.yml` автоматически выполняет `alembic upgrade head` перед стартом бота.
+
+**Локально:**
+
+```bash
+# применить все миграции
+poetry run alembic upgrade head
+
+# сгенерировать миграцию после изменения моделей
+poetry run alembic revision --autogenerate -m "описание"
+
+# откатить на одну миграцию
+poetry run alembic downgrade -1
+```
+
+При первом переходе с `create_all` на уже существующую БД выполните `poetry run alembic stamp head` — это пометит текущую схему как актуальную без её пересоздания.
+
 ## 5. Инструкция по деплою проекта на сервере
 
 ### 5.1. Покупка сервера и подключение к нему

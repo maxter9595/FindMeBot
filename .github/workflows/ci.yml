@@ -55,6 +55,16 @@ jobs:
           echo "VK_USER_TOKEN=test_vk_user_token" >> .env
           echo "API_LONG_POLL_VERSION=5.199" >> .env
 
+      - name: Run database migrations
+        env:
+          DB_NAME: test_findme_db
+          USER_NAME_DB: postgres
+          USER_PASSWORD_DB: postgres
+          DB_HOST: localhost
+          DB_PORT: 5432
+        run: |
+          poetry run alembic upgrade head
+
       - name: Run tests
         env:
           TEST_DB_NAME: test_findme_db

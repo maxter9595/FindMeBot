@@ -13,14 +13,12 @@ def main() -> None:
 
     print('Bot is running...')
 
-    if check_db.check_db():
-        print('Database is ready and initialized')
-        print(f"Error status: {check_db.error}")
+    # The schema is managed by Alembic migrations (see the `migrate` service
+    # or run `alembic upgrade head`). Here we only seed idempotent reference data.
+    check_db.fill_tables()
 
-        bot = VKBot(settings, repository)
-        bot.run()
-    else:
-        print(f"Database initialization failed: {check_db.error}")
+    bot = VKBot(settings, repository)
+    bot.run()
 
 
 if __name__ == '__main__':
