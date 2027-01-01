@@ -133,3 +133,20 @@ class TestVKService:
 
         captured = capsys.readouterr()
         assert captured.out == ''
+
+    def test_vk_get_retries_on_rate_limit(self):
+        from VK.Classes.VKService import _vk_get
+
+        rate_limited = MagicMock()
+        rate_limited.status_code = 200
+        rate_limited.json.return_value = {'error': {'error_code': 6}}
+        ok = MagicMock()
+        ok.status_code = 200
+        ok.json.return_value = {'response': []}
+
+        with patch('VK.Classes.VKService.requests.get', side_effect=[rate_limited, ok]) as mock_get, \
+                patch('VK.Classes.VKService.time.sleep'):
+            result = _vk_get('http://example.com', {})
+
+        assert mock_get.call_count == 2
+        assert result.json() == {'response': []}

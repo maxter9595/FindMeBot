@@ -1,3 +1,4 @@
+import time
 from datetime import datetime
 
 import requests
@@ -5,6 +6,27 @@ from dateutil.relativedelta import relativedelta
 
 from core.entities import Card, Criteria
 from VK.Classes.Result import Result
+
+VK_TIMEOUT = 10
+VK_RATE_LIMIT_CODE = 6
+VK_MAX_RETRIES = 3
+VK_RETRY_DELAY = 0.5
+
+
+def _vk_get(url: str, params: dict) -> requests.Response:
+    """Perform a GET with a timeout and retry on VK rate-limit (error code 6)."""
+    for attempt in range(VK_MAX_RETRIES + 1):
+        response = requests.get(url, params=params, timeout=VK_TIMEOUT)
+        if response.status_code == 200 and attempt < VK_MAX_RETRIES:
+            try:
+                error = response.json().get('error')
+            except (ValueError, AttributeError):
+                error = None
+            if error and error.get('error_code') == VK_RATE_LIMIT_CODE:
+                time.sleep(VK_RETRY_DELAY * (attempt + 1))
+                continue
+        return response
+    return response
 
 
 class VKService:
@@ -28,7 +50,7 @@ class VKService:
             'v': '5.199'
         }
 
-        response = requests.get(url, params={**params})
+        response = _vk_get(url, params)
         if response.status_code == 200:
             return response.json()['response'][0]
         else:
@@ -55,7 +77,7 @@ class VKService:
             'v': '5.199'
         }
 
-        response = requests.get(url, params={**criteria_dict})
+        response = _vk_get(url, criteria_dict)
         if response.status_code == 200:
             users_list = []
             items = response.json().get('response').get('items')
@@ -128,7 +150,7 @@ class VKService:
                   'extended': 1,
                   'album_id': 'profile',
                   'photo_sizes': 1}
-        response = requests.get(url, params={**params})
+        response = _vk_get(url, params)
 
         if response.status_code == 200:
             if response.json().get('error'):
@@ -158,7 +180,7 @@ class VKService:
             'v': '5.199'
         }
         city = ''
-        response = requests.get(url, params={**params})
+        response = _vk_get(url, params)
         if response.status_code == 200:
             for item in response.json()['response']['items']:
                 if item['title'].lower() == text:
