@@ -1,3 +1,4 @@
+import logging
 import time
 from datetime import datetime
 
@@ -6,6 +7,8 @@ from dateutil.relativedelta import relativedelta
 
 from core.entities import Card, Criteria
 from services.vk.result import Result
+
+logger = logging.getLogger(__name__)
 
 VK_TIMEOUT = 10
 VK_RATE_LIMIT_CODE = 6
@@ -124,9 +127,9 @@ class VKService:
                     likes = (item.get('likes') or {}).get('user_likes')
                     photo_dict_likes[url] = likes if likes is not None else 0
             except Exception as e:
-                print(f'Ошибка в получании данных из результата - {str(e)}')
+                logger.error(f'Ошибка в получании данных из результата - {str(e)}')
         else:
-            print(f'Ошибка в результате запроса - {result.error}')
+            logger.error(f'Ошибка в результате запроса - {result.error}')
 
         sorted_items = sorted(photo_dict_likes.items(), key=lambda x: x[1], reverse=True)
         photo_list = [url for url, _ in sorted_items]

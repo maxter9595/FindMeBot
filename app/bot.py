@@ -1,5 +1,6 @@
 """VK bot: event loop and dialog logic, with state held in a single class."""
 import json
+import logging
 from io import BytesIO
 
 import requests
@@ -11,6 +12,8 @@ from vk_api.utils import get_random_id
 import services.vk.texts as ms
 from core.entities import Card, User
 from services.vk.vk_service import VKService
+
+logger = logging.getLogger(__name__)
 
 
 class VKBot:
@@ -167,13 +170,13 @@ class VKBot:
             else:
                 return {}
         except requests.exceptions.Timeout:
-            print(f"Timeout error when loading photo: {url}")
+            logger.warning(f"Timeout error when loading photo: {url}")
             return {}
         except requests.exceptions.RequestException as e:
-            print(f"Error loading photo {url}: {e}")
+            logger.error(f"Error loading photo {url}: {e}")
             return {}
         except Exception as e:
-            print(f"Unexpected error in _upload_photo: {e}")
+            logger.error(f"Unexpected error in _upload_photo: {e}")
             return {}
 
     # --- search / card navigation flow -------------------------------------
@@ -188,7 +191,7 @@ class VKBot:
             else:
                 self.send_message(ms.get_message_error_search(user.get_user_id()))
         except Exception as e:
-            print(f"Error in find_users: {e}")
+            logger.error(f"Error in find_users: {e}")
             self.send_message(ms.get_message_error_search(user.get_user_id()))
             self.main_menu(user)
 
@@ -210,24 +213,24 @@ class VKBot:
                                 f'photo{photo_struct["owner_id"]}_{photo_struct["photo_id"]}_{photo_struct["access_key"]}'
                             )
                     except Exception as e:
-                        print(f"Error processing photo {photo}: {e}")
+                        logger.error(f"Error processing photo {photo}: {e}")
                         continue
 
                 message_view = ms.get_message_view(','.join(attachment) if attachment else '', user.get_card(), user)
                 self.send_message(message_view)
                 if not attachment:
-                    print(f"No photos loaded for user {user.get_card().id}")
+                    logger.warning(f"No photos loaded for user {user.get_card().id}")
 
                 if user.get_size_list_cards() - 1 > next_index:
                     try:
                         if not user.get_list_cards()[next_index + 1].photos:
                             self.vk_srv.add_photos(user.get_list_cards()[next_index + 1], self.token_api)
                     except Exception as e:
-                        print(f"Error preloading next card: {e}")
+                        logger.error(f"Error preloading next card: {e}")
             else:
                 self.main_menu(user)
         except Exception as e:
-            print(f"Critical error in view_next_card: {e}")
+            logger.error(f"Critical error in view_next_card: {e}")
             self.main_menu(user)
 
     def view_back_card(self, user):
@@ -247,13 +250,13 @@ class VKBot:
                             f'photo{photo_struct["owner_id"]}_{photo_struct["photo_id"]}_{photo_struct["access_key"]}'
                         )
                 except Exception as e:
-                    print(f"Error processing photo {photo}: {e}")
+                    logger.error(f"Error processing photo {photo}: {e}")
                     continue
 
             message_view = ms.get_message_view(','.join(attachment) if attachment else '', user.get_card(), user)
             self.send_message(message_view)
         except Exception as e:
-            print(f"Error in view_back_card: {e}")
+            logger.error(f"Error in view_back_card: {e}")
             self.main_menu(user)
 
     def check_user(self, user_id):
@@ -330,7 +333,7 @@ class VKBot:
     # --- event loop --------------------------------------------------------
 
     def run(self):
-        print('Bot is running...')
+        logger.info('Bot is running...')
         for event in VkLongPoll(self.vk_session).listen():
             self._handle_event(event)
 
@@ -368,7 +371,7 @@ class VKBot:
                             self.users_list[event.user_id] = user
 
         except Exception as e:
-            print(f"Error processing event: {e}")
+            logger.error(f"Error processing event: {e}")
             self.send_message({
                 'user_id': event.user_id,
                 'message': 'Произошла ошибка. Попробуйте еще раз.',
