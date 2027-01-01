@@ -25,12 +25,13 @@ jobs:
           --health-retries 5
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+          cache: poetry
 
       - name: Install dependencies
         run: |
@@ -38,6 +39,10 @@ jobs:
           pip install poetry
           poetry config virtualenvs.create false
           poetry install --no-interaction
+
+      - name: Lint
+        run: |
+          poetry run ruff check .
 
       - name: Create .env file for testing
         run: |
@@ -50,7 +55,7 @@ jobs:
           echo "VK_USER_TOKEN=test_vk_user_token" >> .env
           echo "API_LONG_POLL_VERSION=5.199" >> .env
 
-      - name: Run database tests
+      - name: Run tests
         env:
           TEST_DB_NAME: test_findme_db
           USER_NAME_DB: postgres
@@ -58,11 +63,7 @@ jobs:
           DB_HOST: localhost
           DB_PORT: 5432
         run: |
-          python -m pytest tests/test_check_db.py tests/test_repository.py -v
-
-      - name: Run VK service tests
-        run: |
-          python -m pytest tests/test_user.py tests/test_vk_service.py -v
+          poetry run pytest -v
 
   deploy:
     needs: test
@@ -70,7 +71,7 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup SSH agent
         uses: webfactory/ssh-agent@v0.9.0

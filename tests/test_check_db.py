@@ -1,10 +1,8 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-import sqlalchemy as sq
 
 from CheckDb.Classes.CheckDb import CheckDb
-from CheckDb.structure import Base
 
 
 class TestCheckDb:

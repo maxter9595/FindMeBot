@@ -1,7 +1,6 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-import requests
 
 from core.entities import Criteria
 from VK.Classes.Result import Result

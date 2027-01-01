@@ -37,9 +37,9 @@ def get_hello_message(user_id, first_name):
 
 
 def get_hello_message_error(user_id):
-    text_message = f'🚀 Привет! ' \
-                   f'Извините, сервис не доступен.' \
-                   f'Попробуйте отправить сообщение позже.'
+    text_message = '🚀 Привет! ' \
+                   'Извините, сервис не доступен.' \
+                   'Попробуйте отправить сообщение позже.'
 
     message = {
         'user_id': user_id,
@@ -51,8 +51,8 @@ def get_hello_message_error(user_id):
 
 
 def get_registration_message(user: User):
-    text_message = f'Анкета:\n' \
-                   f'новое значение - нажать кнопку\n'
+    text_message = 'Анкета:\n' \
+                   'новое значение - нажать кнопку\n'
     settings = dict(one_time=False, inline=True)
     keyboard = VkKeyboard(**settings)
 
@@ -93,15 +93,15 @@ def get_registration_message(user: User):
 
 
 def get_edit_message(user_id, str_arg):
-    text_message = f'Задайте новое значение ' + edit_dict[str_arg] + ':'
+    text_message = 'Задайте новое значение ' + edit_dict[str_arg] + ':'
     if 'gender' in str_arg:
-        text_message += f' 1 - Женщина, 2 - Мужчина'
+        text_message += ' 1 - Женщина, 2 - Мужчина'
     elif str_arg == 'status':
-        text_message += f' 1 - Не женат (не замужем), другое - в поиске'
+        text_message += ' 1 - Не женат (не замужем), другое - в поиске'
     elif str_arg == 'has_photo':
-        text_message += f' 1 - Есть фото, другое - нет'
+        text_message += ' 1 - Есть фото, другое - нет'
     elif str_arg == 'age':
-        text_message += f' формат ввода -> 25 (свой возраст) или 25-55 (диапазон возраста второй половинки)'
+        text_message += ' формат ввода -> 25 (свой возраст) или 25-55 (диапазон возраста второй половинки)'
 
     message = {
         'user_id': user_id,
@@ -113,7 +113,7 @@ def get_edit_message(user_id, str_arg):
 
 
 def get_main_menu_message(user: User):
-    text_message = f'Главное меню'
+    text_message = 'Главное меню'
     keyboard = VkKeyboard(one_time=False)
     keyboard.add_button('Поиск', color=VkKeyboardColor.PRIMARY,
                         payload={"action_main_manu": "find_users"})
@@ -141,7 +141,7 @@ def get_main_menu_message(user: User):
 
 
 def get_message_invitation(user_id):
-    text_message = f'Для начала регистрации отправьте "start"'
+    text_message = 'Для начала регистрации отправьте "start"'
     message = {
         'user_id': user_id,
         'message': text_message,
@@ -151,7 +151,7 @@ def get_message_invitation(user_id):
 
 
 def get_message_done_registration(user_id):
-    text_message = f'Регистрация закончена'
+    text_message = 'Регистрация закончена'
     message = {
         'user_id': user_id,
         'message': text_message,
@@ -229,7 +229,7 @@ def upload_photo(upload, url):
         return {}
 
 def get_message_error_search(user_id):
-    text_message = f'По заданным параметрам\nничего найти не удалось'
+    text_message = 'По заданным параметрам\nничего найти не удалось'
     message = {
         'user_id': user_id,
         'message': text_message,
@@ -239,8 +239,8 @@ def get_message_error_search(user_id):
 
 
 def get_message_criteria(user: User):
-    text_message = f'Критерии поиска:\n' \
-                   f'новое значение - нажать кнопку\n'
+    text_message = 'Критерии поиска:\n' \
+                   'новое значение - нажать кнопку\n'
     criteria = user.get_criteria()
     settings = dict(one_time=False, inline=True)
     keyboard = VkKeyboard(**settings)

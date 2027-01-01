@@ -2,9 +2,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from CheckDb.structure import Cities
 from CheckDb.structure import Criteria as DbCriteria
-from CheckDb.structure import Users
 from Repository.repository import Repository
 from core.entities import Criteria, User
 
