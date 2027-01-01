@@ -129,3 +129,22 @@ class TestRepository:
         result = repository.open_criteria(123)
 
         assert result.gender_id == 2
+
+    @patch('Repository.repository.sessionmaker')
+    @patch('Repository.repository.create_engine')
+    def test_add_user_uses_autoincrement_for_criteria_id(self, mock_create_engine, mock_sessionmaker, repository, test_user):
+        """Bug: manual len()+1 PK raced under concurrency; criteria.id must be auto-generated."""
+        mock_session = MagicMock()
+        mock_sessionmaker.return_value.return_value = mock_session
+
+        user_query_mock = MagicMock()
+        city_query_mock = MagicMock()
+        user_query_mock.filter.return_value.first.return_value = None
+        city_query_mock.filter.return_value.first.return_value = None
+        mock_session.query.side_effect = [user_query_mock, city_query_mock]
+
+        repository.add_user(test_user)
+
+        added = [call.args[0] for call in mock_session.add.call_args_list]
+        criteria = next(obj for obj in added if isinstance(obj, DbCriteria))
+        assert criteria.id is None

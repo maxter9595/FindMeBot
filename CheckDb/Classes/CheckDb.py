@@ -12,6 +12,7 @@ from CheckDb.structure import Genders, Status, form_tables
 class CheckDb():
     def __init__(self):
         self.error = None
+        self._engine = None
         self.tables = ['genders', 'status', 'cities', 'users', 'criteria', 'favorites', 'exceptions']
 
     def get_engine(self) -> Engine:
@@ -36,7 +37,9 @@ class CheckDb():
             port = 5432
 
         dns_link = f"postgresql://{user}:{password}@{host}:{port}/{dbname}"
-        return create_engine(dns_link)
+        if self._engine is None:
+            self._engine = create_engine(dns_link)
+        return self._engine
 
     def start_session(self) -> Session:
         """

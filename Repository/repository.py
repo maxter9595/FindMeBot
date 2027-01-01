@@ -11,6 +11,9 @@ from core.entities import Card, Criteria, User
 
 class Repository():
 
+    def __init__(self):
+        self._engine = None
+
     def get_engine(self) -> Engine:
         """
         Формирует движок Sqlalchemy
@@ -28,7 +31,9 @@ class Repository():
         port = os.getenv(key='DB_PORT')
 
         dns_link = f"postgresql://{user}:{password}@{host}:{port}/{dbname}"
-        return create_engine(dns_link)
+        if self._engine is None:
+            self._engine = create_engine(dns_link)
+        return self._engine
 
     def start_session(self) -> Session:
         """
@@ -90,16 +95,7 @@ class Repository():
             session.add(new_user)
             session.commit()
 
-            # TODO(step5): replace manual len()+1 PK with autoincrement (racy under concurrency)
-            all_criteria = session.query(DbCriteria). \
-                all()
-            if not all_criteria:
-                new_id = 1
-            else:
-                new_id = len([item for item in all_criteria]) + 1
-
             new_criteria = DbCriteria(
-                id=new_id,
                 user_id=user.get_user_id(),
                 gender_id=user.get_gender(),
                 status=1,
@@ -402,16 +398,7 @@ class Repository():
             session.commit()
 
         else:
-            # TODO(step5): replace manual len()+1 PK with autoincrement (racy under concurrency)
-            all_criteria = session.query(DbCriteria). \
-                all()
-            if not all_criteria:
-                new_id = 1
-            else:
-                new_id = len([item for item in all_criteria]) + 1
-
             new_criteria = DbCriteria(
-                id=new_id,
                 user_id=user.get_user_id(),
                 gender_id=criteria.gender_id,
                 status=criteria.status,
