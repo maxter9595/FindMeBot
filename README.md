@@ -1,9 +1,9 @@
-# ❤️ FindMeBot — чат-бот VK для поиска «второй половинки»
+# FindMeBot — чат-бот VK для поиска «второй половинки»
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
 [![CI](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml/badge.svg)](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml)
 
-FindMeBot — асинхронный чат-бот ВКонтакте для знакомств. Пользователь заполняет анкету
+FindMeBot — чат-бот ВКонтакте для знакомств. Пользователь заполняет анкету
 и критерии поиска, бот подбирает кандидатов через VK API, показывает карточки профилей
 и позволяет сохранять их в избранное или чёрный список. Работает на VK Long Poll API.
 
@@ -27,13 +27,13 @@ FindMeBot — асинхронный чат-бот ВКонтакте для з�
 
 ```mermaid
 flowchart TD
-    VK[VK Long Poll API] -->|событие| APP[app/bot.py (VKBot)]
-    APP --> CORE[core/entities.py (User, Criteria, Card)]
-    APP --> VKAPI[services/vk/ (VKService)]
+    VK[VK Long Poll API] -->|событие| APP["app/bot.py — VKBot"]
+    APP --> CORE["core/entities.py — User, Criteria, Card"]
+    APP --> VKAPI["services/vk — VKService"]
     APP --> REPO[infra/db/repository.py]
     REPO --> DB[(PostgreSQL)]
     VKAPI --> VK
-    MIG[migrations/ (Alembic)] --> DB
+    MIG["migrations/ — Alembic"] --> DB
     APP -->|messages.send| VK
 ```
 
@@ -42,10 +42,10 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     participant VK as VK API
-    participant BOT as app/bot.py (VKBot)
+    participant BOT as app/bot.py — VKBot
     participant CORE as core/entities
-    participant VKAPI as services/vk (VKService)
-    participant DB as infra/db (Repository + PostgreSQL)
+    participant VKAPI as services/vk — VKService
+    participant DB as infra/db — Repository + PostgreSQL
 
     VK->>BOT: LongPoll event (message)
     BOT->>CORE: User / Criteria / Card
@@ -124,7 +124,7 @@ docker compose up --build -d
 ## Тесты
 
 ```bash
-poetry run pytest -q                  # 82 passed, покрытие 82.50% (порог 80%)
+poetry run pytest -q                  # 81 passed + 1 skipped, покрытие 81.70% (порог 80%)
 poetry run pytest -m integration --no-cov   # интеграционный тест (реальный PostgreSQL)
 ```
 
