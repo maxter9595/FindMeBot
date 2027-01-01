@@ -1,7 +1,7 @@
 # ❤️ FindMeBot — чат-бот VK для поиска «второй половинки»
 
-[![CI](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml/badge.svg)](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
+[![CI](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml/badge.svg)](https://github.com/maxter9595/FindMeBot/actions/workflows/ci.yml)
 
 FindMeBot — асинхронный чат-бот ВКонтакте для знакомств. Пользователь заполняет анкету
 и критерии поиска, бот подбирает кандидатов через VK API, показывает карточки профилей
