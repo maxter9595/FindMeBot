@@ -253,7 +253,7 @@ Password: postgres
 * Пример IP-адреса и информация о сервере для покупки:
 
 ```
-- IP-адрес: 95.163.223.69
+- IP-адрес: <your-server-ip>
 - Предустановленный Docker: да 
 - Образ: Ubuntu
 - Тарифы и конфигурации: производительный
@@ -266,7 +266,7 @@ Password: postgres
 * Вход на сервер после его приобретения:
 
 ```bash
-ssh root@95.163.223.69
+ssh root@<your-server-ip>
 ```
 
 <img src="./Demo/5-Server-Deploy/1.gif" width="100%">
@@ -300,7 +300,7 @@ systemctl enable docker && systemctl start docker && usermod -aG docker myappuse
 
 ```bash
 # Вход по паролю, заданному пользователю через adduser myappuser
-ssh myappuser@95.163.223.69
+ssh myappuser@<your-server-ip>
 ```
 
 <img src="./Demo/5-Server-Deploy/2.gif" width="100%">
@@ -351,7 +351,7 @@ docker compose build && docker compose up -d && docker compose run test
 
 ### 5.5. Настройка админской панели СУБД PostgreSQL
 
-* Админка PostgreSQL (через PGAdmin): [http://95.163.223.69:5050/](http://95.163.223.69:5050/)
+* Админка PostgreSQL (через PGAdmin): [http://<your-server-ip>:5050/](http://<your-server-ip>:5050/)
 
 * Данные администратора БД для входа в административную панель СУБД PostgreSQL:
 
@@ -406,7 +406,7 @@ ssh-ed25519 AAAA...Sk max.t95@bk.ru
 * Вход на сервер:
 
 ```bash
-ssh myappuser@95.163.223.69
+ssh myappuser@<your-server-ip>
 ```
 
 * Генерация SSH-ключа на сервере:
@@ -480,7 +480,7 @@ myappuser ALL=(ALL) NOPASSWD: ALL
 
 ```bash
 exit
-ssh myappuser@95.163.223.69
+ssh myappuser@<your-server-ip>
 # Если всё ок — войдём без пароля
 ```
 
@@ -569,7 +569,7 @@ b3...=
 
 * Ввод secrets для автодеплоя GitHub-репозитория:
 
-  * SSH_HOST: ```95.163.223.69``` (или другой IP-адрес сервера)
+  * SSH_HOST: ```<your-server-ip>``` (или другой IP-адрес сервера)
 
   * SSH_USER: ```myappuser```
 
