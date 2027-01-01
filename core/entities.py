@@ -1,7 +1,22 @@
-from VK.Classes.Criteria import Criteria
+"""Core domain entities: User, Criteria, and Card (no I/O)."""
+
+
+class Criteria:
+    """Search criteria used to match partners."""
+
+    def __init__(self):
+        self.id = -1
+        self.gender_id = 0
+        self.status = 1
+        self.age_from = 0
+        self.age_to = 0
+        self.city = None
+        self.has_photo = 1
 
 
 class User:
+    """A bot user and their in-memory dialog/navigation state."""
+
     def __init__(self, user_id):
         self.__id = user_id
         self.__first_name = ""
@@ -106,5 +121,60 @@ class User:
             'age': self.__age,
             'gender': self.__gender,
             'city': self.__city['id'],
-            'about_me': self.__about_me
+            'about_me': self.__about_me,
         }
+
+
+class Card:
+    """A single partner card shown to the user.
+
+    Replaces the three near-identical classes (CardFind, CardFavorites,
+    CardExceptions). `kind` distinguishes how the card is presented and
+    mutated: search results can be added to favorites/exceptions, while
+    favorites/exceptions cards can only be removed.
+    """
+
+    FIND = 'find'
+    FAVORITE = 'favorite'
+    EXCEPTION = 'exception'
+
+    def __init__(
+        self,
+        *,
+        id=None,
+        first_name="",
+        last_name="",
+        age=0,
+        gender=0,
+        profile="",
+        photos=None,
+        city_id=None,
+        city_name="",
+        kind=FIND,
+    ):
+        self.id = id
+        self.first_name = first_name
+        self.last_name = last_name
+        self.age = age
+        self.gender = gender
+        self.profile = profile
+        self.photos = photos
+        self.city_id = city_id
+        self.city_name = city_name
+        self.kind = kind
+
+    @classmethod
+    def from_search(cls, item):
+        """Build a search-result card from a VK users.search item."""
+        return cls(
+            id=item['id'],
+            first_name=item['first_name'],
+            last_name=item['last_name'],
+            age=0,
+            gender=item['sex'],
+            profile='https://vk.com/id' + str(item['id']),
+            photos=None,
+            city_id=item['city']['id'],
+            city_name=item['city']['title'],
+            kind=cls.FIND,
+        )

@@ -5,8 +5,7 @@ No real network or database access is performed.
 
 
 def test_entities_work():
-    from VK.Classes.Criteria import Criteria
-    from VK.Classes.User import User
+    from core.entities import Criteria, User
 
     user = User(123)
     user.set_city({'id': 1, 'name': 'Moscow'})
@@ -49,3 +48,23 @@ def test_bot_instantiates_without_network(bot):
     assert bot.vk_session is not None
     assert bot.vk_srv is not None
     assert bot.users_list == {}
+
+
+def test_card_kind_distinguishes_variants():
+    from core.entities import Card
+
+    find = Card.from_search({
+        'id': 1, 'first_name': 'A', 'last_name': 'B', 'sex': 2,
+        'city': {'id': 5, 'title': 'Moscow'},
+    })
+    assert find.kind == Card.FIND
+    assert find.gender == 2
+    assert find.city_name == 'Moscow'
+
+    fav = Card(kind=Card.FAVORITE, id=7)
+    assert fav.kind == Card.FAVORITE
+    assert fav.photos is None
+
+    exc = Card(kind=Card.EXCEPTION, id=8)
+    assert exc.kind == Card.EXCEPTION
+

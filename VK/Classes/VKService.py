@@ -3,8 +3,7 @@ from datetime import datetime
 import requests
 from dateutil.relativedelta import relativedelta
 
-from Repository.Classes.CardFind import CardFind
-from VK.Classes.Criteria import Criteria
+from core.entities import Card, Criteria
 from VK.Classes.Result import Result
 
 
@@ -63,7 +62,7 @@ class VKService:
             for item in items:
                 if not item.get('city'):
                     item['city'] = {'id': criteria.city['id'], 'title': criteria.city['name']}
-                temp = CardFind(item)
+                temp = Card.from_search(item)
                 if item.get('bdate'):
                     temp.age = self.determine_age(item.get('bdate'))
                 users_list.append(temp)

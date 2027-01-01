@@ -1,8 +1,7 @@
 # tests/test_user.py
 import pytest
 
-from VK.Classes.Criteria import Criteria
-from VK.Classes.User import User
+from core.entities import Criteria, User
 
 
 class TestUser:

@@ -9,9 +9,7 @@ from vk_api.longpoll import VkEventType, VkLongPoll
 from vk_api.utils import get_random_id
 
 import VK.messages as ms
-from Repository.Classes.CardExceptions import CardExceptions
-from Repository.Classes.CardFavorites import CardFavorites
-from VK.Classes.User import User
+from core.entities import Card, User
 from VK.Classes.VKService import VKService
 
 
@@ -299,9 +297,9 @@ class VKBot:
 
     def delete_from_list(self, user):
         if len(user.get_list_cards()) > 0:
-            if isinstance(user.get_list_cards()[0], CardFavorites):
+            if user.get_list_cards()[0].kind == Card.FAVORITE:
                 self.repository.delete_favorites(user.get_user_id(), user.get_card().id)
-            elif isinstance(user.get_list_cards()[0], CardExceptions):
+            elif user.get_list_cards()[0].kind == Card.EXCEPTION:
                 self.repository.delete_exceptions(user.get_user_id(), user.get_card().id)
 
         user.delete_card()

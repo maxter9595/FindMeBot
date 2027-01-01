@@ -4,8 +4,7 @@ import requests
 from vk_api.keyboard import VkKeyboard, VkKeyboardColor
 from vk_api.utils import get_random_id
 
-from Repository.Classes.CardFind import CardFind
-from VK.Classes.User import User
+from core.entities import Card, User
 
 edit_dict = {
             'first_name': 'имя',
@@ -177,7 +176,7 @@ def get_message_view(attachment, card, user: User):
             keyboard.add_button('Вперед', color=VkKeyboardColor.PRIMARY,
                                 payload={"action_view": "go_to_next"})
 
-    if isinstance(card, CardFind):
+    if card.kind == Card.FIND:
         keyboard.add_line()
         keyboard.add_button('Добавить в избранные', color=VkKeyboardColor.PRIMARY,
                             payload={"action_view": "add_favorites"})

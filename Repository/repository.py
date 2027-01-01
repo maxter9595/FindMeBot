@@ -5,10 +5,8 @@ from dotenv import load_dotenv
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from CheckDb.structure import Cities, Criteria, Exceptions, Favorites, Users
-from Repository.Classes.CardExceptions import CardExceptions
-from Repository.Classes.CardFavorites import CardFavorites
-from VK.Classes.User import User
+from CheckDb.structure import Cities, Criteria as DbCriteria, Exceptions, Favorites, Users
+from core.entities import Card, Criteria, User
 
 
 class Repository():
@@ -93,14 +91,14 @@ class Repository():
             session.commit()
 
             # TODO(step5): replace manual len()+1 PK with autoincrement (racy under concurrency)
-            all_criteria = session.query(Criteria). \
+            all_criteria = session.query(DbCriteria). \
                 all()
             if not all_criteria:
                 new_id = 1
             else:
                 new_id = len([item for item in all_criteria]) + 1
 
-            new_criteria = Criteria(
+            new_criteria = DbCriteria(
                 id=new_id,
                 user_id=user.get_user_id(),
                 gender_id=user.get_gender(),
@@ -243,12 +241,12 @@ class Repository():
         card_list = []
         if existing_favorites:
             for item, item2 in existing_favorites:
-                card = CardFavorites()
+                card = Card(kind=Card.FAVORITE)
                 card.id = item.id
                 card.first_name = item.first_name
                 card.last_name = item.last_name
                 card.age = item.age
-                card.gender_id = item.gender_id
+                card.gender = item.gender_id
                 card.profile = item.profile
                 card.photos = [item.photo1, item.photo2, item.photo3]
                 card.city_id = item2.id
@@ -281,12 +279,12 @@ class Repository():
         card_list = []
         if existing_exceptions:
             for item, item2 in existing_exceptions:
-                card = CardExceptions()
+                card = Card(kind=Card.EXCEPTION)
                 card.id = item.id
                 card.first_name = item.first_name
                 card.last_name = item.last_name
                 card.age = item.age
-                card.gender_id = item.gender_id
+                card.gender = item.gender_id
                 card.profile = item.profile
                 card.photos = [item.photo1, item.photo2, item.photo3]
                 card.city_id = item2.id
@@ -347,9 +345,9 @@ class Repository():
         """
 
         session = self.start_session()
-        existing_criteria = session.query(Criteria, Cities). \
-            join(Cities, Cities.id == Criteria.city_id). \
-            filter(Criteria.user_id == user_id). \
+        existing_criteria = session.query(DbCriteria, Cities). \
+            join(Cities, Cities.id == DbCriteria.city_id). \
+            filter(DbCriteria.user_id == user_id). \
             all()
         session.close()
 
@@ -390,7 +388,7 @@ class Repository():
             session.add(new_city)
             session.commit()
 
-        criteria_data = session.query(Criteria).\
+        criteria_data = session.query(DbCriteria).\
             filter_by(id=criteria.id, user_id=user.get_user_id()).\
             first()
 
@@ -405,14 +403,14 @@ class Repository():
 
         else:
             # TODO(step5): replace manual len()+1 PK with autoincrement (racy under concurrency)
-            all_criteria = session.query(Criteria). \
+            all_criteria = session.query(DbCriteria). \
                 all()
             if not all_criteria:
                 new_id = 1
             else:
                 new_id = len([item for item in all_criteria]) + 1
 
-            new_criteria = Criteria(
+            new_criteria = DbCriteria(
                 id=new_id,
                 user_id=user.get_user_id(),
                 gender_id=criteria.gender_id,

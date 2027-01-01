@@ -6,8 +6,7 @@ from CheckDb.structure import Cities
 from CheckDb.structure import Criteria as DbCriteria
 from CheckDb.structure import Users
 from Repository.repository import Repository
-from VK.Classes.Criteria import Criteria
-from VK.Classes.User import User
+from core.entities import Criteria, User
 
 
 class TestRepository:

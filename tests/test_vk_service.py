@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from VK.Classes.Criteria import Criteria
+from core.entities import Criteria
 from VK.Classes.Result import Result
 from VK.Classes.VKService import VKService
 
